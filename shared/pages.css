@@ -1,0 +1,102 @@
+/* Shared look for ClearView's own pages: large, high-contrast, keyboard friendly. */
+@font-face {
+  font-family: "CV Atkinson";
+  src: url("../fonts/AtkinsonHyperlegible-400.woff2") format("woff2");
+  font-weight: 100 550;
+}
+@font-face {
+  font-family: "CV Atkinson";
+  src: url("../fonts/AtkinsonHyperlegible-700.woff2") format("woff2");
+  font-weight: 551 1000;
+}
+
+:root {
+  --ink: #111;
+  --paper: #fff;
+  --muted: #333;
+  --line: #111;
+  --soft: #f3f4f6;
+  --primary: #0b3d91;
+  --primary-dark: #082c6b;
+  --ok: #1b5e20;
+  --bad: #b00020;
+  --focus: #ffb703;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: "CV Atkinson", Verdana, Tahoma, sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 26px; line-height: 1.25; margin: 28px 0 10px; }
+h3 { font-size: 22px; margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+a { color: var(--primary); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 8px #000; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.btn {
+  min-height: 52px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn.primary:hover { background: var(--primary-dark); }
+.btn.big { min-height: 64px; font-size: 22px; padding: 12px 26px; }
+.btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+input[type="text"], input[type="password"], input[type="search"], select, textarea {
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+textarea { width: 100%; min-height: 96px; resize: vertical; }
+
+.msg { padding: 12px 14px; border-radius: 12px; border: 2px solid var(--primary); background: #eef3ff; margin: 12px 0 0; }
+.msg.error { border-color: var(--bad); background: #fdecee; }
+.msg.ok { border-color: var(--ok); background: #e8f5e9; }
+
+/* Preset cards */
+.presets { display: grid; gap: 12px; }
+.preset {
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #fff;
+}
+.preset.current { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary); }
+.preset.soon { border-style: dashed; color: var(--muted); }
+.preset .head { display: flex; gap: 12px; align-items: center; }
+.preset .emoji { font-size: 32px; line-height: 1; }
+.preset h3 { margin: 0; }
+.preset .who { margin: 4px 0 10px; font-size: 18px; }
+.preset .about { margin: 8px 0 0; font-size: 18px; }
+.badge {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  white-space: nowrap;
+}

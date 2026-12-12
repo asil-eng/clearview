@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Welcome to ClearView</title>
+  <link rel="stylesheet" href="../shared/pages.css">
+  <style>
+    main { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+    .lead { font-size: 24px; }
+    .choices { display: grid; gap: 18px; margin-top: 24px; }
+    .choice { border: 3px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+    .choice h2 { margin-top: 0; }
+    .done { font-size: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Welcome to ClearView</h1>
+    <p class="lead">ClearView redesigns every website around your eyes. How do you want to start?</p>
+
+    <div class="choices">
+      <section class="choice" aria-labelledby="c1">
+        <h2 id="c1">1. Take a 2-minute vision test</h2>
+        <p>A few quick questions on this screen. ClearView then sets everything up for you.</p>
+        <button id="test" class="btn primary big" type="button">🧪 Start the vision test</button>
+      </section>
+
+      <section class="choice" aria-labelledby="c2">
+        <h2 id="c2">2. Pick a ready-made setup</h2>
+        <p>Choose the one that matches your eyes. You can change it any time from the ClearView button in your toolbar.</p>
+        <div id="presets" class="presets"></div>
+        <p id="picked" class="msg ok done" role="status" hidden></p>
+      </section>
+
+      <section class="choice" aria-labelledby="c3">
+        <h2 id="c3">3. Tell us what you need</h2>
+        <p>Describe what is hard for you, like "the text is too small and the page is too bright". This uses AI and needs an OpenAI API key.</p>
+        <button id="settings" class="btn big" type="button">Add API key in Settings</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="../shared/profile.js"></script>
+  <script src="../shared/presets.js"></script>
+  <script src="../shared/presets-ui.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

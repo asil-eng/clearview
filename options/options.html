@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ClearView settings</title>
+  <link rel="stylesheet" href="../shared/pages.css">
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 36px 24px 80px; }
+    section { border: 3px solid var(--line); border-radius: 16px; padding: 20px 22px; margin-top: 22px; }
+    section h2 { margin-top: 0; }
+    .key-row input { flex: 1; min-width: 260px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    .ctl label { display: block; font-weight: 700; margin-bottom: 4px; }
+    .ctl select { width: 100%; }
+    .check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #ddd; }
+    .check input { width: 28px; height: 28px; margin: 2px 0 0; flex: none; }
+    .check label { cursor: pointer; }
+    .check small { display: block; font-size: 17px; color: var(--muted); }
+    .sites { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .sites li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 2px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; }
+    .note { font-size: 18px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ClearView settings</h1>
+    <p id="current"></p>
+
+    <section aria-labelledby="ai-h">
+      <h2 id="ai-h">AI ("Tell us what you need")</h2>
+      <p>Paste your OpenAI API key. It is stored only in this browser, never in ClearView's code.</p>
+      <div class="row key-row">
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." aria-label="OpenAI API key">
+        <button id="show-key" class="btn" type="button" aria-pressed="false">Show</button>
+      </div>
+      <div class="row">
+        <label for="model"><strong>Model</strong></label>
+        <input id="model" type="text" spellcheck="false" placeholder="gpt-4o-mini">
+      </div>
+      <div class="row">
+        <button id="save-key" class="btn primary" type="button">Save key</button>
+        <button id="test-key" class="btn" type="button">Test key</button>
+        <button id="remove-key" class="btn" type="button">Remove key</button>
+      </div>
+      <p id="key-msg" class="msg" role="status" hidden></p>
+      <p class="note">Tip: set a small monthly spending limit in your OpenAI account.</p>
+    </section>
+
+    <section aria-labelledby="tune-h">
+      <h2 id="tune-h">Fine-tune your setup</h2>
+      <p class="note">Changes apply straight away to every open website.</p>
+      <div id="selects" class="grid"></div>
+      <div id="checks"></div>
+    </section>
+
+    <section aria-labelledby="sites-h">
+      <h2 id="sites-h">Sites where ClearView is off</h2>
+      <ul id="sites" class="sites"></ul>
+      <p id="no-sites" class="note">None. ClearView is on everywhere.</p>
+    </section>
+
+    <section aria-labelledby="more-h">
+      <h2 id="more-h">More</h2>
+      <div class="row">
+        <button id="test" class="btn primary" type="button">🧪 Take the vision test again</button>
+        <button id="welcome" class="btn" type="button">Choose a preset</button>
+        <button id="reset" class="btn" type="button">Turn off all changes</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="../shared/profile.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

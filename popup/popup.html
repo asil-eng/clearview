@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ClearView</title>
+  <link rel="stylesheet" href="../shared/pages.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <h1>ClearView</h1>
+    <button id="master" class="btn" type="button" aria-pressed="true">ON</button>
+  </header>
+
+  <p id="current" class="current-setup"></p>
+
+  <div class="row">
+    <button id="site" class="btn" type="button" aria-pressed="true"></button>
+  </div>
+
+  <div class="row" role="group" aria-label="Text size">
+    <button id="smaller" class="btn" type="button">A− Smaller</button>
+    <button id="bigger" class="btn" type="button">A+ Bigger</button>
+  </div>
+
+  <label class="field-label" for="theme">Colours</label>
+  <select id="theme"></select>
+
+  <h2>Pick a setup</h2>
+  <div id="presets" class="presets"></div>
+
+  <div class="row stack">
+    <button id="test" class="btn primary big" type="button">🧪 Take the 2-minute vision test</button>
+  </div>
+
+  <h2>Tell us what you need</h2>
+  <form id="ask-form">
+    <textarea id="ask" placeholder="e.g. Make the text bigger and remove the ads" aria-label="Tell us what you need"></textarea>
+    <div class="row">
+      <button id="ask-btn" class="btn primary" type="submit">Remodel</button>
+    </div>
+    <p id="ask-msg" class="msg" role="status" hidden></p>
+  </form>
+
+  <footer class="row">
+    <button id="reset" class="btn" type="button">Turn off all changes</button>
+    <button id="settings" class="btn" type="button">Settings</button>
+  </footer>
+
+  <script src="../shared/profile.js"></script>
+  <script src="../shared/presets.js"></script>
+  <script src="../shared/presets-ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
