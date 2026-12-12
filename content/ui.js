@@ -1,0 +1,419 @@
+/*
+ * ClearView's own on-page UI: the launcher button, the panel, alert boxes,
+ * the finder highlight and the image viewer. Everything lives inside one
+ * closed-off shadow root so the website's CSS (and ours) cannot change it.
+ */
+(function () {
+  const CV = (window.ClearView = window.ClearView || {});
+  const HOST_TAG = "clearview-ui";
+
+  let host = null;
+  let root = null;
+  let panel = null;
+  let launcher = null;
+  let alertsBox = null;
+  let hl = null;
+  let hlTarget = null;
+  let hlRaf = 0;
+
+  const STYLES = `
+    :host { all: initial; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .cv { font-family: "CV Atkinson", "Atkinson Hyperlegible", Verdana, Tahoma, sans-serif; font-size: 20px; line-height: 1.45;
+          color: #111; letter-spacing: 0.01em; }
+    button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 4px solid #ffb703; outline-offset: 2px; box-shadow: 0 0 0 7px #000; }
+
+    .launcher { position: fixed; right: 20px; bottom: 20px; z-index: 2147483646; width: 64px; height: 64px;
+      border-radius: 50%; border: 3px solid #fff; background: #0b3d91; color: #fff; display: grid; place-items: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,.45); padding: 0; }
+    .launcher:hover { background: #082c6b; }
+    .launcher svg { width: 36px; height: 36px; }
+
+    .panel { position: fixed; right: 20px; bottom: 96px; z-index: 2147483647; width: min(440px, calc(100vw - 24px));
+      max-height: calc(100vh - 120px); overflow: auto; background: #fff; border: 3px solid #111; border-radius: 14px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.5); padding: 18px; }
+    .panel[hidden] { display: none; }
+    .panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .panel h1 { font-size: 26px; margin: 0; }
+    .panel h2 { font-size: 21px; margin: 18px 0 8px; }
+    .status { margin: 0 0 12px; font-size: 18px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+    .btn { min-height: 48px; padding: 8px 16px; border-radius: 10px; border: 2px solid #111; background: #fff; font-weight: 700; }
+    .btn:hover { background: #f0f0f0; }
+    .btn.primary { background: #0b3d91; border-color: #0b3d91; color: #fff; }
+    .btn.primary:hover { background: #082c6b; }
+    .btn.icon { min-width: 48px; padding: 8px; display: inline-grid; place-items: center; }
+    .btn[aria-pressed="true"] { background: #111; color: #fff; }
+    .btn.listening { background: #b00020; border-color: #b00020; color: #fff; }
+    .close { min-width: 48px; min-height: 48px; border-radius: 10px; border: 2px solid #111; background: #fff; font-size: 24px; font-weight: 700; }
+    .field { display: flex; gap: 8px; }
+    .field input, .field textarea { flex: 1; min-height: 52px; padding: 10px 12px; border: 2px solid #111; border-radius: 10px; background: #fff; min-width: 0; }
+    .field textarea { resize: vertical; min-height: 80px; }
+    .hint { font-size: 17px; color: #333; margin: 6px 0 0; }
+    .msg { font-size: 18px; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #eef3ff; border: 2px solid #0b3d91; }
+    .msg.error { background: #fdecee; border-color: #b00020; }
+    .msg[hidden] { display: none; }
+    .results { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+    .results button { width: 100%; text-align: left; min-height: 48px; padding: 8px 12px; border: 2px solid #111; border-radius: 10px; background: #fff; }
+    .results button[aria-current="true"] { background: #ffe08a; }
+    .results .kind { font-size: 15px; color: #333; display: block; }
+    footer { margin-top: 18px; padding-top: 12px; border-top: 2px solid #ddd; }
+
+    .alerts { position: fixed; z-index: 2147483647; display: grid; gap: 10px; width: min(460px, calc(100vw - 24px)); }
+    .alert { background: #fff; color: #111; border: 4px solid #111; border-left-width: 14px; border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.55); }
+    .alert.error { border-color: #b00020; }
+    .alert.success { border-color: #1b5e20; }
+    .alert.info { border-color: #0b3d91; }
+    .alert .title { font-weight: 700; font-size: 18px; display: flex; gap: 8px; align-items: center; }
+    .alert .text { font-size: 24px; margin: 6px 0 10px; overflow-wrap: anywhere; }
+    .alert .where { font-size: 17px; color: #333; margin: -4px 0 10px; }
+
+    .hl { position: fixed; z-index: 2147483645; pointer-events: none; border: 6px solid #ffb703; border-radius: 10px;
+      box-shadow: 0 0 0 6px #000, 0 0 0 9999px rgba(0,0,0,.45); transition: none; }
+    .hl-label { position: absolute; left: -6px; top: -50px; background: #000; color: #ffe94d; font-weight: 700; font-size: 20px;
+      padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+    @keyframes cvpulse { 0%,100% { border-color: #ffb703; } 50% { border-color: #ffffff; } }
+    .hl.pulse { animation: cvpulse 0.6s ease-in-out 4; }
+
+    .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
+      border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+    .zoom-btn[hidden] { display: none; }
+    .viewer { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.92); display: flex; flex-direction: column; }
+    .viewer[hidden] { display: none; }
+    .viewer .bar { display: flex; gap: 10px; padding: 12px; justify-content: center; flex-wrap: wrap; }
+    .viewer .bar .btn { background: #fff; }
+    .viewer .stage { flex: 1; overflow: auto; display: grid; place-items: center; }
+    .viewer img { max-width: none; image-rendering: auto; background: #fff; }
+  `;
+
+  const EYE = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12s3.8-7 10.5-7 10.5 7 10.5 7-3.8 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.4"/></svg>`;
+  const MIC = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+
+  function h(tag, attrs, children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === false || v == null) continue;
+      if (k === "class") el.className = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of [].concat(children || [])) if (c) el.append(c);
+    return el;
+  }
+
+  /* ---------------- Speech in ---------------- */
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function listen(button, onText) {
+    if (!Recognition) return;
+    const rec = new Recognition();
+    rec.lang = document.documentElement.lang || navigator.language || "en-US";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    button.classList.add("listening");
+    button.setAttribute("aria-label", "Listening… speak now");
+    const done = () => {
+      button.classList.remove("listening");
+      button.setAttribute("aria-label", "Speak instead of typing");
+    };
+    rec.onresult = (e) => onText(e.results[0][0].transcript);
+    rec.onerror = done;
+    rec.onend = done;
+    try {
+      rec.start();
+    } catch (e) {
+      done();
+    }
+  }
+
+  function micButton(onText) {
+    if (!Recognition) return null;
+    const b = h("button", { class: "btn icon", type: "button", "aria-label": "Speak instead of typing", html: MIC });
+    b.addEventListener("click", () => listen(b, onText));
+    return b;
+  }
+
+  /* ---------------- Panel ---------------- */
+
+  let els = {};
+
+  function buildPanel() {
+    els.status = h("p", { class: "status", text: "" });
+    els.smaller = h("button", { class: "btn", type: "button", text: "A− Smaller", onclick: () => CV.main.adjustFont(-2) });
+    els.bigger = h("button", { class: "btn", type: "button", text: "A+ Bigger", onclick: () => CV.main.adjustFont(2) });
+    els.site = h("button", { class: "btn", type: "button", "aria-pressed": "true", onclick: () => CV.main.toggleSite() });
+
+    // Where is it?
+    els.findInput = h("input", {
+      type: "search",
+      placeholder: "e.g. login, checkout, price",
+      "aria-label": "What are you looking for?"
+    });
+    els.results = h("ol", { class: "results", "aria-label": "Matches" });
+    els.findMsg = h("p", { class: "msg", hidden: true, role: "status" });
+    els.findNav = h("div", { class: "row", hidden: true }, [
+      h("button", { class: "btn", type: "button", text: "◀ Previous", onclick: () => CV.finder.step(-1) }),
+      h("button", { class: "btn", type: "button", text: "Next ▶", onclick: () => CV.finder.step(1) }),
+      h("button", { class: "btn", type: "button", text: "Clear", onclick: () => CV.finder.clear() })
+    ]);
+    const findForm = h("form", { class: "field" }, [
+      els.findInput,
+      micButton((t) => {
+        els.findInput.value = t;
+        CV.finder.find(t);
+      }),
+      h("button", { class: "btn primary", type: "submit", text: "Find" })
+    ]);
+    findForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      CV.finder.find(els.findInput.value);
+    });
+
+    // Tell us what you need
+    els.askInput = h("textarea", {
+      placeholder: "e.g. Make the text bigger and remove the ads",
+      "aria-label": "Tell us what you need"
+    });
+    els.askBtn = h("button", { class: "btn primary", type: "submit", text: "Remodel" });
+    els.askMsg = h("p", { class: "msg", hidden: true, role: "status" });
+    const askForm = h("form", {}, [
+      h("div", { class: "field" }, [
+        els.askInput,
+        micButton((t) => {
+          els.askInput.value = t;
+        })
+      ]),
+      h("div", { class: "row" }, [els.askBtn])
+    ]);
+    askForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      ask(els.askInput.value);
+    });
+
+    els.closeBtn = h("button", { class: "close", type: "button", "aria-label": "Close ClearView panel", text: "✕", onclick: closePanel });
+
+    panel = h(
+      "div",
+      { class: "panel", role: "dialog", "aria-label": "ClearView", hidden: true },
+      [
+        h("header", {}, [h("h1", { text: "ClearView" }), els.closeBtn]),
+        els.status,
+        h("div", { class: "row" }, [els.smaller, els.bigger]),
+        h("div", { class: "row" }, [els.site]),
+        h("h2", { text: "Where is it?" }),
+        findForm,
+        els.findMsg,
+        els.results,
+        els.findNav,
+        h("h2", { text: "Tell us what you need" }),
+        askForm,
+        els.askMsg,
+        h("footer", {}, [
+          h("button", {
+            class: "btn",
+            type: "button",
+            text: "All settings",
+            onclick: () => chrome.runtime.sendMessage({ type: "cv-open-options" })
+          })
+        ])
+      ]
+    );
+    panel.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePanel();
+    });
+    return panel;
+  }
+
+  function showMsg(el, text, isError) {
+    el.hidden = !text;
+    el.textContent = text || "";
+    el.classList.toggle("error", Boolean(isError));
+  }
+
+  function ask(text) {
+    text = (text || "").trim();
+    if (!text) return;
+    els.askBtn.disabled = true;
+    showMsg(els.askMsg, "Working on it…");
+    chrome.runtime.sendMessage(
+      { type: "cv-ai-remodel", request: text, page: { title: document.title, host: location.hostname } },
+      (res) => {
+        els.askBtn.disabled = false;
+        if (chrome.runtime.lastError || !res) {
+          showMsg(els.askMsg, "Could not reach ClearView. Try reloading the page.", true);
+        } else if (!res.ok) {
+          showMsg(els.askMsg, res.error, true);
+        } else {
+          showMsg(els.askMsg, res.message || "Done.");
+        }
+      }
+    );
+  }
+
+  function openPanel(section) {
+    mount();
+    panel.hidden = false;
+    launcher.setAttribute("aria-expanded", "true");
+    const target = section === "find" ? els.findInput : section === "ask" ? els.askInput : els.closeBtn;
+    setTimeout(() => target.focus(), 0);
+  }
+
+  function closePanel() {
+    if (!panel) return;
+    panel.hidden = true;
+    launcher.setAttribute("aria-expanded", "false");
+    launcher.focus();
+  }
+
+  function togglePanel() {
+    if (panel && !panel.hidden) closePanel();
+    else openPanel();
+  }
+
+  function setState({ label, siteOn, host: siteHost, showLauncher }) {
+    mount();
+    els.status.textContent = label ? `Your setup: ${label}` : "No setup chosen yet. Open the ClearView button in your toolbar to pick one.";
+    els.site.textContent = `On this site (${siteHost}): ${siteOn ? "ON" : "OFF"}`;
+    els.site.setAttribute("aria-pressed", siteOn ? "true" : "false");
+    launcher.hidden = !showLauncher;
+    launcher.style.display = showLauncher ? "" : "none";
+  }
+
+  /* ---------------- Alerts ---------------- */
+
+  function showAlert({ text, kind, where, onGo, onSpeak, onDismiss, position }) {
+    mount();
+    const icon = kind === "error" ? "⚠️" : kind === "success" ? "✅" : "🔔";
+    const title = kind === "error" ? "Problem on the page" : kind === "success" ? "Done" : "New message on the page";
+    const box = h("div", { class: `alert ${kind}`, role: "alert" });
+    const remove = () => {
+      box.remove();
+      if (onDismiss) onDismiss();
+    };
+    box.append(
+      h("div", { class: "title" }, [h("span", { text: icon, "aria-hidden": "true" }), h("span", { text: title })]),
+      h("div", { class: "text", text }),
+      where ? h("div", { class: "where", text: where }) : null,
+      h("div", { class: "row" }, [
+        onGo ? h("button", { class: "btn primary", type: "button", text: "Take me there", onclick: () => { remove(); onGo(); } }) : null,
+        onSpeak ? h("button", { class: "btn", type: "button", text: "🔊 Read aloud", onclick: onSpeak }) : null,
+        h("button", { class: "btn", type: "button", text: "Dismiss", onclick: remove })
+      ])
+    );
+    alertsBox.append(box);
+    while (alertsBox.children.length > 3) alertsBox.firstElementChild.remove();
+    placeAlerts(position);
+    return { remove };
+  }
+
+  function placeAlerts(pos) {
+    const w = Math.min(460, window.innerWidth - 24);
+    let x = window.innerWidth / 2 - w / 2;
+    let y = window.innerHeight * 0.3;
+    if (pos) {
+      x = pos.x - w / 2;
+      y = pos.y + 30;
+    }
+    const maxY = window.innerHeight - Math.min(alertsBox.offsetHeight || 240, window.innerHeight * 0.8) - 12;
+    x = Math.max(12, Math.min(x, window.innerWidth - w - 12));
+    y = Math.max(12, Math.min(y, maxY));
+    alertsBox.style.left = x + "px";
+    alertsBox.style.top = y + "px";
+  }
+
+  /* ---------------- Finder highlight ---------------- */
+
+  function highlight(el, label) {
+    mount();
+    hlTarget = el;
+    hl.hidden = false;
+    hl.querySelector(".hl-label").textContent = label || "Here";
+    hl.classList.remove("pulse");
+    void hl.offsetWidth;
+    hl.classList.add("pulse");
+    cancelAnimationFrame(hlRaf);
+    const follow = () => {
+      if (!hlTarget || !hlTarget.isConnected) return clearHighlight();
+      const r = hlTarget.getBoundingClientRect();
+      const pad = 8;
+      Object.assign(hl.style, {
+        left: r.left - pad + "px",
+        top: r.top - pad + "px",
+        width: r.width + pad * 2 + "px",
+        height: r.height + pad * 2 + "px"
+      });
+      const label = hl.querySelector(".hl-label");
+      label.style.top = r.top < 60 ? `${r.height + pad * 2 + 6}px` : "-50px";
+      hlRaf = requestAnimationFrame(follow);
+    };
+    follow();
+  }
+
+  function clearHighlight() {
+    hlTarget = null;
+    cancelAnimationFrame(hlRaf);
+    if (hl) hl.hidden = true;
+  }
+
+  /* ---------------- Mounting ---------------- */
+
+  function mount() {
+    if (host && host.isConnected) return;
+    if (!host) {
+      host = document.createElement(HOST_TAG);
+      root = host.attachShadow({ mode: "open" });
+      const wrap = h("div", { class: "cv" });
+      root.append(h("style", { text: STYLES }), wrap);
+      launcher = h("button", {
+        class: "launcher",
+        type: "button",
+        "aria-label": "Open ClearView",
+        "aria-expanded": "false",
+        title: "ClearView (Alt+Shift+M)",
+        html: EYE,
+        onclick: togglePanel
+      });
+      alertsBox = h("div", { class: "alerts", "aria-live": "assertive" });
+      hl = h("div", { class: "hl", hidden: true }, [h("span", { class: "hl-label" })]);
+      wrap.append(hl, launcher, buildPanel(), alertsBox);
+    }
+    document.documentElement.appendChild(host);
+  }
+
+  function unmount() {
+    clearHighlight();
+    if (host) host.remove();
+  }
+
+  function isOurs(node) {
+    return node === host || (node && node.nodeType === 1 && node.localName === HOST_TAG);
+  }
+
+  CV.ui = {
+    mount,
+    unmount,
+    isOurs,
+    h,
+    get root() {
+      mount();
+      return root.querySelector(".cv");
+    },
+    openPanel,
+    closePanel,
+    togglePanel,
+    setState,
+    showAlert,
+    placeAlerts,
+    highlight,
+    clearHighlight,
+    finderEls: () => els,
+    showMsg
+  };
+})();
