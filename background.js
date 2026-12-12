@@ -292,6 +292,7 @@ Reply with JSON only:
 
 With mode "new", also give "condition": the condition or symptom in a few words (e.g. "floaters", "presbyopia", "keratoconus"). ClearView will research it and design a setup, so your own "changes" are only a quick first guess.
 Small tweaks: "bigger" text -> fontSize +4; "too bright" -> theme "warm-dark".
+Conversation: "earlierInThisConversation" lists what the user asked before on this site and what you did, oldest first. Use it to understand follow-ups like "more", "a bit less", "too dark", "go back to the old colours", "that didn't help", "also do it for links". A follow-up is mode "adjust" and builds on the current setup (currentSettings already includes your earlier changes). Use mode "new" only when they describe a different condition, or say to start again.
 In "message" for mode "new", say in plain words what you set up and why it helps their condition.
 If something truly can't be done in a browser page (for example changing what the website's server sends), say so kindly in "message".`;
 
@@ -348,6 +349,27 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
+/* ---- Conversation memory: recent requests on each site, so follow-ups make sense ---- */
+
+const CHAT_MAX = 8;
+const chatKey = (host) => `chat:${host || "*"}`;
+
+async function getChat(host) {
+  const key = chatKey(host);
+  const r = await chrome.storage.session.get(key).catch(() => ({}));
+  return Array.isArray(r[key]) ? r[key] : [];
+}
+
+async function addChat(host, turn) {
+  const list = await getChat(host);
+  list.push({ ...turn, at: Date.now() });
+  await chrome.storage.session.set({ [chatKey(host)]: list.slice(-CHAT_MAX) }).catch(() => {});
+}
+
+function clearChat(host) {
+  return chrome.storage.session.remove(chatKey(host)).catch(() => {});
+}
+
 function progress(tabId, step, text) {
   const msg = { type: "cv-remodel-progress", step, text };
   if (tabId != null) chrome.tabs.sendMessage(tabId, msg).catch(() => {});
@@ -355,7 +377,7 @@ function progress(tabId, step, text) {
 }
 
 /** Research the condition, then design a setup for it. Null if it couldn't. */
-async function designForCondition(condition, request, page, tabId) {
+async function designForCondition(condition, request, page, tabId, previous) {
   progress(tabId, "research", `🔎 Researching ${condition}…`);
   const research = await researchCondition(condition, request);
   progress(tabId, "design", "🎨 Designing your page…");
@@ -366,6 +388,7 @@ async function designForCondition(condition, request, page, tabId) {
       content: JSON.stringify({
         request: String(request).slice(0, 1000),
         condition,
+        earlierInThisConversation: previous || [],
         research: research.text || "(no research available: use what you know about this condition)",
         page: { host: (page && page.host) || "", title: (page && page.title) || "" }
       })
@@ -373,7 +396,7 @@ async function designForCondition(condition, request, page, tabId) {
   ];
   let out;
   try {
-    out = await callOpenAI(messages, { model: DESIGN_MODEL, effort: "medium", timeout: RESEARCH_TIMEOUT_MS });
+    out = await callOpenAI(messages, { model: DESIGN_MODEL, effort: "low", timeout: RESEARCH_TIMEOUT_MS });
   } catch (e) {
     if (e.code !== "NO_MODEL") throw e;
     out = await callOpenAI(messages, { timeout: RESEARCH_TIMEOUT_MS }); // their own model
@@ -389,12 +412,14 @@ async function aiRemodel({ request, page }, tabId) {
   const host = (page && page.host) || "";
   const current = {};
   for (const k of Object.keys(REMODEL_KEYS)) current[k] = profile[k];
+  const previous = (await getChat(host)).map((t) => ({ user: t.request, you: t.reply, condition: t.condition || undefined }));
   const messages = [
     { role: "system", content: REMODEL_SYSTEM },
     {
       role: "user",
       content: JSON.stringify({
         request: String(request).slice(0, 1000),
+        earlierInThisConversation: previous,
         currentSettings: current,
         page: {
           host,
@@ -420,7 +445,7 @@ async function aiRemodel({ request, page }, tabId) {
   // They described an eye condition: research it and design for it.
   if (out && out.mode === "new") {
     const condition = String(out.condition || out.label || request).slice(0, 60);
-    const designed = await designForCondition(condition, request, page, tabId).catch((e) => {
+    const designed = await designForCondition(condition, request, page, tabId, previous).catch((e) => {
       if (e instanceof UserError && e.code === "NO_KEY") throw e;
       return null; // keep the quick first guess
     });
@@ -439,6 +464,9 @@ async function aiRemodel({ request, page }, tabId) {
     if (Object.keys(r.ch).length || r.css) ({ ch: changes, css } = r), (out = again);
   }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  const condition = out && out.mode === "new" ? String(out.condition || out.label || "").slice(0, 60) : "";
+  const reply = [out && out.message, ...((out && out.did) || [])].filter(Boolean).join(" ").slice(0, 400);
+  await addChat(host, { request: String(request).slice(0, 300), reply, condition });
   if (!Object.keys(changes).length && !css) {
     return { ok: true, message: `${(out && out.message) || "I didn't change anything. Try saying it another way."} (${seconds} s)` };
   }
@@ -499,10 +527,11 @@ function removeRule(rules, id) {
   }
 }
 
-async function undoRemodel() {
+async function undoRemodel({ host } = {}) {
   const { rules, history } = await getCustom();
   const last = history.pop();
   if (!last) return { ok: true, message: "Nothing to undo." };
+  await addChat(host, { request: "(pressed Undo)", reply: `Undid "${last.request}".` });
   if (last.rule) removeRule(rules, last.rule.id);
   if (last.profileBefore) await chrome.storage.sync.set({ profile: CV.sanitizeProfile(last.profileBefore) });
   await saveCustom(rules, history);
@@ -514,6 +543,7 @@ async function clearCustom({ host }) {
   const count = rules.everywhere.length + (host && rules.sites[host] ? rules.sites[host].length : 0);
   rules.everywhere = [];
   if (host) delete rules.sites[host];
+  await clearChat(host);
   await saveCustom(rules, history.filter((h) => !h.rule || (h.rule.scope === "site" && h.rule.host !== host)));
   return { ok: true, message: count ? `Removed ${count} custom change${count === 1 ? "" : "s"}.` : "There were no custom changes here." };
 }
@@ -533,12 +563,6 @@ async function setRuleScope({ id, scope, host }) {
 
 const FIND_SYSTEM = `You help a person with low vision find something on a web page.
 You get what they are looking for and a numbered list of things on the page ("index | kind | label").
-Colour rules:
-- To change the colour of the whole page or all text ("yellow background", "black text", "white on blue"...), set theme. Use 'black-yellow' or 'yellow-black' when they match exactly, otherwise theme 'custom' with customBg and customFg (if only one colour is named, pick a readable partner for the other). Theme recolours every part of the page properly; plain CSS does not.
-- Colours of specific parts (headings, links, buttons...) go in "css".
-- "page.colours" shows the colours actually on screen now. Never say the page already looks that way unless page.colours really matches. When in doubt, apply the change anyway.
-- Always make a real change for any request about looks. Never reply with no changes and no css unless the request is off-topic.
-
 Reply with JSON only: {"index": <number>} for the single best match, or {"index": -1} if nothing fits.`;
 
 async function aiFind({ query, items }) {
@@ -589,7 +613,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case "cv-ai-remodel":
       return respond(aiRemodel(msg, sender.tab ? sender.tab.id : null), sendResponse);
     case "cv-undo":
-      return respond(undoRemodel(), sendResponse);
+      return respond(undoRemodel(msg), sendResponse);
     case "cv-clear-custom":
       return respond(clearCustom(msg), sendResponse);
     case "cv-rule-scope":

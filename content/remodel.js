@@ -168,7 +168,7 @@
 
   CV.remodel = {
     run,
-    undo: () => send({ type: "cv-undo" }),
+    undo: () => send({ type: "cv-undo", host: location.hostname }),
     clear: () => send({ type: "cv-clear-custom", host: location.hostname }),
     setScope: (id, scope) => send({ type: "cv-rule-scope", id, scope, host: location.hostname }),
     outline,

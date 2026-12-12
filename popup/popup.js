@@ -163,10 +163,16 @@
     chrome.runtime.onMessage.removeListener(onProgress);
     $("ask-btn").disabled = false;
     showResult(res);
+    if (res && res.ok) {
+      // Ready for the next request; ClearView remembers this one.
+      $("ask").value = "";
+      $("ask").placeholder = "Anything else? e.g. a bit darker";
+      $("ask").focus();
+    }
   });
 
   $("undo-btn").addEventListener("click", () => {
-    chrome.runtime.sendMessage({ type: "cv-undo" }, (res) => showResult(res && res.ok ? { ok: true, message: res.message } : res));
+    chrome.runtime.sendMessage({ type: "cv-undo", host }, (res) => showResult(res && res.ok ? { ok: true, message: res.message } : res));
   });
 
   $("clear-custom").addEventListener("click", () => {

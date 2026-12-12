@@ -150,6 +150,7 @@
     .ask-result.warn { border-color: #b26a00; background: #fff4e0; }
     .ask-result.error { border-color: #b00020; background: #fdecee; }
     .ask-result p { margin: 0 0 8px; font-size: 18px; }
+    .ask-result .ask-asked { font-size: 16px; opacity: .8; font-style: italic; }
     .ask-result .ask-head { font-weight: 700; margin: 10px 0 4px; }
     .ask-result .ask-list { margin: 0 0 8px; padding-left: 22px; font-size: 17px; line-height: 1.4; }
     .ask-result .ask-list li { margin: 0 0 4px; }
@@ -393,6 +394,13 @@
     const res = await CV.remodel.run(text);
     els.askBtn.disabled = false;
     showMsg(els.askMsg, "");
+    if (res && res.ok) {
+      // Ready for the next request; ClearView remembers this one.
+      res.asked = text;
+      els.askInput.value = "";
+      els.askInput.placeholder = "Anything else? e.g. a bit darker, or make the links bigger";
+      els.askInput.focus({ preventScroll: true });
+    }
     renderResult(res);
   }
 
@@ -407,6 +415,7 @@
       return;
     }
     box.className = `ask-result${res.warning ? " warn" : ""}`;
+    if (res.asked) box.append(h("p", { class: "ask-asked", text: `You asked: “${res.asked}”` }));
     box.append(h("p", { class: "ask-msg", text: res.message || "Done." }));
     const section = (title, items) => {
       if (!items || !items.length) return;
