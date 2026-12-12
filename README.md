@@ -1,0 +1,95 @@
+# ClearView
+
+**A Chrome extension that redesigns every website around your eyes.**
+It's built for people with low vision and colour blindness.
+
+Other tools make websites *look* different. ClearView makes them *usable*: you can read everything, find anything, and never miss a message.
+
+## Three ways to set it up
+
+1. **Vision test (2 minutes).** Quick on-screen questions find your comfortable text size, how much contrast you need, the colours you prefer, and possible colour blindness. ClearView builds a personal setup from the answers. It is not a medical test.
+2. **Presets.** Ready-made setups for common conditions:
+
+   | Preset | Status |
+   |---|---|
+   | 🔍 Low Vision (Mild / Strong) | ✅ Built |
+   | 🎨 Colour Blind | Coming soon |
+   | 🌙 Light Sensitivity | Coming soon |
+   | 🎯 Tunnel Vision | Coming soon |
+   | ⭕ Central Vision Loss | Coming soon |
+
+3. **Tell us what you need (AI).** Type or say something like "the text is too small and the page is too bright". The AI turns it into settings, and ClearView's code checks the result: text never goes below 14px, and contrast protection stays on.
+
+## What it does on every page
+
+- **Bigger, clearer text:** raises small text to your minimum size, switches to the readable Atkinson Hyperlegible font, and adds more space between lines, letters and words.
+- **Contrast:** measures each piece of text against its real background and darkens or lightens it to WCAG 4.5:1 or 7:1. Or it switches the page to black on cream, light on dark, or yellow on black.
+- **Easier to use:** underlined links, bigger buttons and checkboxes, a big mouse pointer, a strong keyboard focus outline, no ads, no sticky headers, no animations.
+- **Off-screen alerts:** when an error, "added to cart" or warning message appears somewhere you're not looking, ClearView brings it to you. It offers **Take me there** and **Read aloud**.
+- **Where is it?:** type or say "checkout", "login" or "price", and ClearView highlights the match and scrolls to it. It understands synonyms (for example, "sign in" finds "Log in"). If nothing matches and an API key is set, it asks the AI.
+- **Enlarge pictures:** point at a picture, then press **Enlarge** to see it full screen with zoom.
+
+The panel opens from the round button on every page or with **Alt+Shift+M**.
+
+## Install (developer mode)
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose this folder.
+3. A welcome page opens. Take the vision test or pick a preset.
+
+## AI setup (for the demo)
+
+Open **Settings** and paste your OpenAI API key. The key:
+
+- is stored only in this browser (`chrome.storage.local`), never in the code or this repo;
+- is sent only to `api.openai.com`.
+
+The default model is `gpt-4o-mini`; you can change it in Settings. Set a small spending limit in your OpenAI account. Everything except "Tell us what you need" and the finder's fallback works without AI.
+
+> Before sharing with real users, move the key to a small server so users never need one.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Alt+Shift+V | Open the ClearView popup |
+| Alt+Shift+M | Open the panel on the page |
+| Alt+Shift+F | Where is it? |
+| Alt+Shift+C | Turn ClearView on or off for this site |
+
+## Testing with the demo page
+
+`demo/index.html` is a shop page that is hard to read on purpose: tiny grey text, a sticky header, ads, and a login error that appears at the top while you're at the bottom.
+
+```bash
+cd demo && python3 -m http.server 8765
+# open http://localhost:8765
+```
+
+Things to try:
+
+1. Pick **Low Vision → Mild**, then **Strong**, and compare.
+2. Scroll down to **Sign in** and press **Sign in**. An alert should bring you the "Wrong password" message from the top of the page.
+3. Open the panel, then search for "price" or "cart".
+
+## How it works
+
+```
+manifest.json          MV3 manifest
+background.js          USER stylesheet insertion, OpenAI calls, shortcuts
+shared/profile.js      the profile: one description of the redesign
+shared/presets.js      preset definitions
+shared/color.js        colour parsing and WCAG contrast maths
+content/engine.js      builds the stylesheet + the JS pass (text size, contrast, sticky)
+content/alerts.js      off-screen alerts
+content/finder.js      "Where is it?"
+content/magnifier.js   enlarge pictures
+content/ui.js          on-page panel (shadow DOM)
+popup/ options/ welcome/ test/   extension pages
+```
+
+The vision test, the presets and the AI all produce the same thing: a **profile**. One engine applies it.
+
+The stylesheet is inserted as a **user stylesheet**, so its rules win over the site's own CSS. Text size, contrast fixes and sticky headers are handled by a JavaScript pass that also runs on content added later.
+
+Fonts: Atkinson Hyperlegible by the Braille Institute, under the SIL Open Font License (`fonts/OFL.txt`).

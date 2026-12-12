@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "ClearView",
+  "version": "0.1.0",
+  "description": "Redesigns every website around your eyes: bigger text, clearer colours, and nothing important missed.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "ClearView",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "js": [
+        "shared/profile.js",
+        "shared/color.js",
+        "content/engine.js",
+        "content/ui.js",
+        "content/alerts.js",
+        "content/finder.js",
+        "content/magnifier.js",
+        "content/main.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/*.woff2"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+V" },
+      "description": "Open ClearView"
+    },
+    "toggle-site": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Turn ClearView on or off for this site"
+    },
+    "open-finder": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Where is it? (find something on the page)"
+    },
+    "open-panel": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Open the ClearView panel on the page"
+    }
+  }
+}

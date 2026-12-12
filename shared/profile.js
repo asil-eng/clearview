@@ -1,0 +1,192 @@
+/*
+ * ClearView profile: the single description of how pages should be redesigned.
+ * The vision test, the presets and the AI "tell us what you need" box all
+ * produce one of these. The engine only ever reads a profile.
+ *
+ * Loaded in content scripts, extension pages and the service worker, so it
+ * must not touch window or the DOM.
+ */
+(function (root) {
+  const CV = (root.ClearView = root.ClearView || {});
+
+  const DEFAULT_PROFILE = Object.freeze({
+    version: 1,
+    enabled: true,
+    source: "none", // none | preset | test | custom
+    presets: [], // [{ id: "low-vision", level: "mild" }]
+    label: "", // human-readable name of the current setup
+
+    // Text
+    fontSize: 0, // minimum body text size in px; 0 = leave the site alone
+    lineHeight: 0, // 0 = leave alone
+    letterSpacing: 0, // em
+    wordSpacing: 0, // em
+    readableFont: false,
+    boldText: false,
+    maxLineWidth: false,
+
+    // Colour and contrast
+    theme: "original", // original | light | dark | yellow-black
+    contrastTarget: 0, // 0 = off, 4.5 or 7 (WCAG ratios)
+
+    // Easier to use
+    underlineLinks: false,
+    focusRing: false,
+    bigTargets: false,
+    bigCursor: false,
+    hideClutter: false,
+    unpinSticky: false,
+    reduceMotion: false,
+    enlargeImages: false,
+
+    // Never miss a message
+    offscreenAlerts: false,
+    alertMode: "offscreen", // offscreen | all
+    speakAlerts: false,
+
+    // Panel
+    showLauncher: true,
+
+    // Stored for presets that are not built yet
+    colorBlind: "none", // none | red-green | blue-yellow | complete
+    conditions: [] // self-reported, e.g. ["glaucoma", "glare"]
+  });
+
+  const THEMES = Object.freeze({
+    original: { name: "Website colours" },
+    light: {
+      name: "Black on cream",
+      bg: "#fffdf5",
+      fg: "#000000",
+      link: "#0034c4",
+      visited: "#5a1a8f",
+      border: "#1a1a1a",
+      inputBg: "#ffffff",
+      mark: "#ffe08a"
+    },
+    dark: {
+      name: "Light on dark",
+      bg: "#121212",
+      fg: "#f2f2f2",
+      link: "#9cc4ff",
+      visited: "#d6a8ff",
+      border: "#c8c8c8",
+      inputBg: "#1e1e1e",
+      mark: "#5c4a00"
+    },
+    "yellow-black": {
+      name: "Yellow on black",
+      bg: "#000000",
+      fg: "#ffe94d",
+      link: "#7fd8ff",
+      visited: "#e3b0ff",
+      border: "#ffe94d",
+      inputBg: "#111111",
+      mark: "#3d3d00"
+    }
+  });
+
+  const ENUMS = {
+    source: ["none", "preset", "test", "custom"],
+    theme: Object.keys(THEMES),
+    alertMode: ["offscreen", "all"],
+    colorBlind: ["none", "red-green", "blue-yellow", "complete"]
+  };
+
+  const RANGES = {
+    fontSize: [0, 0, 14, 48], // [off value, unused, min, max]
+    lineHeight: [0, 0, 1.2, 2.4],
+    letterSpacing: [0, 0, 0, 0.15],
+    wordSpacing: [0, 0, 0, 0.4]
+  };
+
+  const CONDITIONS = [
+    "glaucoma", // tunnel vision
+    "macular", // central blind spot
+    "cataract", // blur, glare
+    "glare", // light sensitivity
+    "zoom", // uses screen zoom or a magnifier
+    "diabetic"
+  ];
+
+  function clampNumber(value, key) {
+    const n = Number(value);
+    const [off, , min, max] = RANGES[key];
+    if (!Number.isFinite(n) || n <= 0) return off;
+    return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+  }
+
+  /** Returns a complete, safe profile. Unknown keys are dropped. */
+  function sanitize(input) {
+    const src = input && typeof input === "object" ? input : {};
+    const out = {};
+    for (const key of Object.keys(DEFAULT_PROFILE)) {
+      const def = DEFAULT_PROFILE[key];
+      const val = src[key];
+      if (val === undefined) {
+        out[key] = Array.isArray(def) ? def.slice() : def;
+      } else if (key in RANGES) {
+        out[key] = clampNumber(val, key);
+      } else if (key in ENUMS) {
+        out[key] = ENUMS[key].includes(val) ? val : def;
+      } else if (key === "contrastTarget") {
+        const n = Number(val);
+        out[key] = n >= 6 ? 7 : n > 0 ? 4.5 : 0;
+      } else if (key === "presets") {
+        out[key] = Array.isArray(val)
+          ? val
+              .filter((p) => p && typeof p.id === "string")
+              .map((p) => ({ id: p.id, level: typeof p.level === "string" ? p.level : "" }))
+          : [];
+      } else if (key === "conditions") {
+        out[key] = Array.isArray(val) ? val.filter((c) => CONDITIONS.includes(c)) : [];
+      } else if (key === "label") {
+        out[key] = String(val).slice(0, 80);
+      } else if (key === "version") {
+        out[key] = 1;
+      } else if (typeof def === "boolean") {
+        out[key] = Boolean(val);
+      } else {
+        out[key] = def;
+      }
+    }
+    return out;
+  }
+
+  /** Applies a partial change (e.g. from the AI or a button) to a profile. */
+  function applyChanges(profile, changes) {
+    return sanitize(Object.assign({}, profile, changes || {}));
+  }
+
+  /** Does this profile change anything on the page? */
+  function isActive(p) {
+    return (
+      p.enabled &&
+      (p.fontSize > 0 ||
+        p.lineHeight > 0 ||
+        p.letterSpacing > 0 ||
+        p.wordSpacing > 0 ||
+        p.readableFont ||
+        p.boldText ||
+        p.maxLineWidth ||
+        p.theme !== "original" ||
+        p.contrastTarget > 0 ||
+        p.underlineLinks ||
+        p.focusRing ||
+        p.bigTargets ||
+        p.bigCursor ||
+        p.hideClutter ||
+        p.unpinSticky ||
+        p.reduceMotion ||
+        p.enlargeImages ||
+        p.offscreenAlerts)
+    );
+  }
+
+  CV.DEFAULT_PROFILE = DEFAULT_PROFILE;
+  CV.THEMES = THEMES;
+  CV.CONDITIONS = CONDITIONS;
+  CV.sanitizeProfile = sanitize;
+  CV.applyChanges = applyChanges;
+  CV.isProfileActive = isActive;
+})(typeof globalThis !== "undefined" ? globalThis : self);
