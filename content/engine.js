@@ -199,11 +199,11 @@
     }
 
 
-    const t = CV.THEMES[p.theme];
-    if (p.theme !== "original" && t) {
+    const t = CV.themeOf(p);
+    if (p.theme !== "original" && t && t.bg) {
       const T = `${H}[data-cv-theme]`;
       const TB = `${T} body`;
-      const dark = p.theme !== "light";
+      const dark = CV.isDarkTheme(p);
       out.push(
         `${T} { --cv-bg: ${t.bg}; --cv-fg: ${t.fg}; --cv-link: ${t.link}; --cv-visited: ${t.visited};` +
           `--cv-border: ${t.border}; --cv-input-bg: ${t.inputBg}; --cv-mark: ${t.mark}; color-scheme: ${dark ? "dark" : "light"}; }`,
@@ -782,7 +782,9 @@
   /** Applies a profile, plus the user's own custom CSS (free mode) if any. */
   function apply(p, customCss) {
     teardown();
-    const extra = customCss ? `\n/* Your custom changes */\n${customCss}` : "";
+    // In a layer: for !important rules a layered rule beats an unlayered one,
+    // so what the user asked for always wins over ClearView's own theme.
+    const extra = customCss ? `\n/* Your custom changes */\n@layer cv-custom {\n${customCss}\n}` : "";
     if (!p || !CV.isProfileActive(p)) {
       setZoom(1);
       if (extra) setStylesheet(extra);

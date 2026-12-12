@@ -59,6 +59,24 @@
     return lines.join("\n") + (top.length ? `\nCommon classes: ${top.join(", ")}` : "");
   }
 
+  /** The colours actually on screen now (after ClearView's own changes). */
+  function seenColours() {
+    const C = CV.color;
+    const hex = (c) => (c ? "#" + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") : "");
+    const bgOf = (el) => {
+      for (let p = el; p && p.nodeType === 1; p = p.parentElement) {
+        const c = C.parse(getComputedStyle(p).backgroundColor);
+        if (c && c.a >= 0.9) return c;
+      }
+      return C.WHITE;
+    };
+    const para = Array.from(document.querySelectorAll("main p, article p, p")).find(
+      (el) => !el.closest("clearview-ui") && (el.innerText || "").trim().length > 40
+    );
+    const el = para || document.body;
+    return { pageBackground: hex(bgOf(el)), text: hex(C.parse(getComputedStyle(el).color)) };
+  }
+
   /** Did a change hide the page or make most text impossible to see? */
   function readabilityProblem() {
     const body = document.body;
@@ -103,7 +121,7 @@
     const res = await send({
       type: "cv-ai-remodel",
       request,
-      page: { title: document.title, host: location.hostname, outline: outline() }
+      page: { title: document.title, host: location.hostname, outline: outline(), colours: seenColours() }
     });
     if (!res) return { ok: false, error: "Could not reach ClearView. Try reloading the page." };
     if (res.ok && (res.css || (res.changes && Object.keys(res.changes).length))) {

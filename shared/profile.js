@@ -27,7 +27,9 @@
     focusColumn: 0, // width in characters for short lines and Focus view (0 = 70 / 60)
 
     // Colour and contrast
-    theme: "original", // original | light | dark | warm-dark | yellow-black
+    theme: "original", // original | light | dark | warm-dark | yellow-black | black-yellow | custom
+    customBg: "", // page colour for theme "custom" (#rrggbb)
+    customFg: "", // text colour for theme "custom" (#rrggbb)
     contrastTarget: 0, // 0 = off, 4.5 or 7 (WCAG ratios)
 
     // Light sensitivity
@@ -111,8 +113,47 @@
       border: "#ffe94d",
       inputBg: "#111111",
       mark: "#3d3d00"
-    }
+    },
+    "black-yellow": {
+      name: "Black on yellow",
+      bg: "#ffeb3b",
+      fg: "#000000",
+      link: "#002a9e",
+      visited: "#5a1a8f",
+      border: "#000000",
+      inputBg: "#fff59d",
+      mark: "#ffffff"
+    },
+    custom: { name: "My own colours" }
   });
+
+  const HEX = /^#[0-9a-f]{6}$/i;
+  function hexLum(h) {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function hexMix(a, b, t) {
+    const out = [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t));
+    return "#" + out.map((v) => v.toString(16).padStart(2, "0")).join("");
+  }
+  /** The colours a profile's theme uses (builds "custom" from the user's two colours). */
+  function themeOf(p) {
+    if (!p || p.theme !== "custom") return THEMES[p && p.theme] || THEMES.original;
+    const bg = HEX.test(p.customBg) ? p.customBg : "#ffffff";
+    const fg = HEX.test(p.customFg) ? p.customFg : hexLum(bg) > 0.4 ? "#000000" : "#ffffff";
+    const dark = hexLum(bg) < 0.25;
+    return {
+      name: THEMES.custom.name,
+      bg,
+      fg,
+      link: dark ? "#9cd8ff" : hexLum(bg) > 0.5 ? "#0029a3" : fg,
+      visited: dark ? "#e3b0ff" : "#5a1a8f",
+      border: fg,
+      inputBg: hexMix(bg, dark ? "#ffffff" : "#000000", 0.08),
+      mark: hexMix(bg, fg, 0.25),
+      dark
+    };
+  }
 
   const ENUMS = {
     source: ["none", "preset", "test", "custom"],
@@ -176,6 +217,9 @@
           : [];
       } else if (key === "conditions") {
         out[key] = Array.isArray(val) ? val.filter((c) => CONDITIONS.includes(c)) : [];
+      } else if (key === "customBg" || key === "customFg") {
+        const v = String(val).trim().toLowerCase();
+        out[key] = HEX.test(v) ? v : /^#[0-9a-f]{3}$/.test(v) ? "#" + v.slice(1).replace(/./g, "$&$&") : "";
       } else if (key === "label") {
         out[key] = String(val).slice(0, 80);
       } else if (key === "version") {
@@ -233,7 +277,9 @@
   CV.applyChanges = applyChanges;
   CV.isProfileActive = isActive;
   /** Dark themes: ClearView's own panel and pages go dark too. */
-  CV.isDarkTheme = (p) => Boolean(p && p.enabled && ["dark", "warm-dark", "yellow-black"].includes(p.theme));
+  CV.themeOf = themeOf;
+  CV.isDarkTheme = (p) =>
+    Boolean(p && p.enabled && (["dark", "warm-dark", "yellow-black"].includes(p.theme) || (p.theme === "custom" && themeOf(p).dark)));
   /** How much to zoom the page for a profile's text size (16px = no zoom). */
   CV.zoomFor = (p) => (p && p.enabled && p.fontSize ? Math.min(1.75, Math.max(1, Math.round((p.fontSize / 16) * 100) / 100)) : 1);
 })(typeof globalThis !== "undefined" ? globalThis : self);

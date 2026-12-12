@@ -160,7 +160,9 @@ const REMODEL_KEYS = {
   readableFont: "boolean: switch to a very readable font (Atkinson Hyperlegible)",
   boldText: "boolean: make body text bold",
   maxLineWidth: "boolean: keep lines short (about 70 characters) so they are easier to follow",
-  theme: "'original' (keep website colours), 'light' (black text on cream), 'dark' (light text on dark grey), 'warm-dark' (soft beige text on warm dark grey, best for glare and light sensitivity), 'yellow-black' (yellow text on black, strongest contrast)",
+  theme: "'original' (keep website colours), 'light' (black text on cream background), 'dark' (light grey text on dark grey background), 'warm-dark' (beige text on warm dark background, for glare), 'yellow-black' (YELLOW TEXT on a BLACK BACKGROUND), 'black-yellow' (BLACK TEXT on a YELLOW BACKGROUND), 'custom' (any page background + text colour: set customBg and customFg too)",
+  customBg: "'#rrggbb': page background colour, used when theme is 'custom'",
+  customFg: "'#rrggbb': text colour, used when theme is 'custom'",
   dimImages: "number 0-0.6: make pictures and videos darker (0.15 a little, 0.3 more)",
   warmth: "number 0-1: take out blue light with a warm tint (0.3 a little, 0.6 more)",
   contrastTarget: "4.5 or 7: minimum contrast for text when theme is 'original'. 7 is stronger.",
@@ -202,6 +204,12 @@ ${Object.entries(REMODEL_KEYS).map(([k, v]) => `   - ${k}: ${v}`).join("\n")}
    - End EVERY declaration with !important.
    - Prefer robust selectors: element names, semantic tags (header, nav, main, article, aside, footer, h1-h6, p, a, button, img), [role=...], and ids/classes from the page outline.
    - Never hide the whole page (html, body, main). No @import. No url() except data: URLs. Under 3000 characters.
+
+Colour rules:
+- To change the colour of the whole page or all text ("yellow background", "black text", "white on blue"...), set theme. Use 'black-yellow' or 'yellow-black' when they match exactly, otherwise theme 'custom' with customBg and customFg (if only one colour is named, pick a readable partner for the other). Theme recolours every part of the page properly; plain CSS does not.
+- Colours of specific parts (headings, links, buttons...) go in "css".
+- "page.colours" shows the colours actually on screen now. Never say the page already looks that way unless page.colours really matches. When in doubt, apply the change anyway.
+- Always make a real change for any request about looks. Never reply with no changes and no css unless the request is off-topic.
 
 Reply with JSON only:
 {"changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
@@ -259,23 +267,44 @@ async function aiRemodel({ request, page }) {
   const host = (page && page.host) || "";
   const current = {};
   for (const k of Object.keys(REMODEL_KEYS)) current[k] = profile[k];
-  const out = await callOpenAI([
+  const messages = [
     { role: "system", content: REMODEL_SYSTEM },
     {
       role: "user",
       content: JSON.stringify({
         request: String(request).slice(0, 1000),
         currentSettings: current,
-        page: { host, title: (page && page.title) || "", outline: String((page && page.outline) || "").slice(0, 3000) }
+        page: {
+          host,
+          title: (page && page.title) || "",
+          colours: (page && page.colours) || {},
+          outline: String((page && page.outline) || "").slice(0, 3000)
+        }
       })
     }
-  ]);
-  const seconds = (lastAiMs / 1000).toFixed(1);
-  const changes = {};
-  if (out && out.changes && typeof out.changes === "object") {
-    for (const k of Object.keys(REMODEL_KEYS)) if (k in out.changes) changes[k] = out.changes[k];
+  ];
+  const started = Date.now();
+  const read = (o) => {
+    const ch = {};
+    if (o && o.changes && typeof o.changes === "object") {
+      for (const k of Object.keys(REMODEL_KEYS)) if (k in o.changes) ch[k] = o.changes[k];
+    }
+    if ((ch.customBg || ch.customFg) && !ch.theme) ch.theme = "custom";
+    return { ch, css: cleanCss(o && o.css) };
+  };
+  let out = await callOpenAI(messages);
+  let { ch: changes, css } = read(out);
+  // It did nothing for what looks like a real request: ask once more, firmly.
+  if (!Object.keys(changes).length && !css && !/I can only change how pages look/i.test((out && out.message) || "")) {
+    const again = await callOpenAI([
+      ...messages,
+      { role: "assistant", content: JSON.stringify(out || {}) },
+      { role: "user", content: "You changed nothing. The user can see it hasn't happened. Make the change they asked for now, using changes and/or css." }
+    ]).catch(() => null);
+    const r = read(again);
+    if (Object.keys(r.ch).length || r.css) ({ ch: changes, css } = r), (out = again);
   }
-  const css = cleanCss(out && out.css);
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (!Object.keys(changes).length && !css) {
     return { ok: true, message: `${(out && out.message) || "I didn't change anything. Try saying it another way."} (${seconds} s)` };
   }
@@ -354,6 +383,12 @@ async function setRuleScope({ id, scope, host }) {
 
 const FIND_SYSTEM = `You help a person with low vision find something on a web page.
 You get what they are looking for and a numbered list of things on the page ("index | kind | label").
+Colour rules:
+- To change the colour of the whole page or all text ("yellow background", "black text", "white on blue"...), set theme. Use 'black-yellow' or 'yellow-black' when they match exactly, otherwise theme 'custom' with customBg and customFg (if only one colour is named, pick a readable partner for the other). Theme recolours every part of the page properly; plain CSS does not.
+- Colours of specific parts (headings, links, buttons...) go in "css".
+- "page.colours" shows the colours actually on screen now. Never say the page already looks that way unless page.colours really matches. When in doubt, apply the change anyway.
+- Always make a real change for any request about looks. Never reply with no changes and no css unless the request is off-topic.
+
 Reply with JSON only: {"index": <number>} for the single best match, or {"index": -1} if nothing fits.`;
 
 async function aiFind({ query, items }) {

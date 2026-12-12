@@ -307,7 +307,7 @@
   }
 
   // When two setups disagree, the gentler-on-the-eyes theme wins.
-  const THEME_RANK = { original: 0, light: 1, "yellow-black": 2, dark: 3, "warm-dark": 4 };
+  const THEME_RANK = { original: 0, light: 1, "black-yellow": 2, "yellow-black": 2, dark: 3, "warm-dark": 4, custom: 5 };
   const TAKE_MAX = ["fontSize", "lineHeight", "letterSpacing", "wordSpacing", "contrastTarget", "dimImages", "warmth"];
 
   function mergeSettings(list) {
