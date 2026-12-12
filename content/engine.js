@@ -84,12 +84,13 @@
       );
     }
 
-    const TEXT = ":is(p, li, dd, dt, td, th, blockquote, figcaption, label, caption, summary, div, article, section, span, a)";
     if (p.lineHeight) {
       out.push(
-        `${B} ${TEXT}${EX} { line-height: ${p.lineHeight} !important; }`,
+        // Every element, not a tag list: many sites use custom tags
+        // (YouTube's yt-formatted-string) with fixed line heights.
+        `${B} *${EX} { line-height: ${p.lineHeight} !important; }`,
         // Big headings need less space between their lines.
-        `${B} :is(h1, h2, h3, h4, h5, h6, [role=heading]), ${B} :is(h1, h2, h3, h4, h5, h6, [role=heading]) *${EX} {` +
+        `${B} :is(h1, h2, h3, h4, h5, h6, [role=heading])${EX}, ${B} :is(h1, h2, h3, h4, h5, h6, [role=heading]) *${EX}${EX} {` +
           ` line-height: ${Math.min(p.lineHeight, 1.3)} !important; }`
       );
     }
@@ -102,16 +103,14 @@
       );
     }
     if (p.boldText) {
-      out.push(
-        `${B} :is(p, li, dd, dt, td, th, blockquote, figcaption, label, caption, summary, span, a, div, input, textarea, select, button)${EX} { font-weight: 700 !important; }`
-      );
+      out.push(`${B} *${EX} { font-weight: 700 !important; }`);
     }
     if (p.maxLineWidth) {
       out.push(`${B} :is(p, li, dd, blockquote, figcaption) { max-width: 70ch !important; }`);
     }
     if (p.fontSize) {
       // Bigger text needs room: let long words wrap instead of overflowing.
-      out.push(`${B} :is(p, li, td, th, dd, a, span, h1, h2, h3, h4, h5, h6) { overflow-wrap: anywhere; }`);
+      out.push(`${B} :is(p, li, td, th, dd, a, span, h1, h2, h3, h4, h5, h6) { overflow-wrap: break-word; }`);
     }
 
     if (p.underlineLinks) {
@@ -181,8 +180,11 @@
         `${T}, ${TB} { background: var(--cv-bg) !important; color: var(--cv-fg) !important; }`,
         `${TB} *:not(img, video, canvas, svg, svg *, picture, iframe, object, embed, math, math *) {` +
           `background-color: var(--cv-bg) !important; color: var(--cv-fg) !important;` +
-          `border-color: var(--cv-border) !important; text-shadow: none !important;` +
-          `-webkit-text-fill-color: currentColor !important; }`,
+          `text-shadow: none !important; -webkit-text-fill-color: currentColor !important; }`,
+        // Empty layers stacked on top of content (hover effects, ripples) stay see-through.
+        `${TB} [data-cv-clear] { background-color: transparent !important; }`,
+        // Only real dividers get a strong border colour; hidden spacing borders stay hidden.
+        `${TB} :is(hr, table, th, td, fieldset) { border-color: var(--cv-border) !important; }`,
         `${TB} [data-cv-bgtext] { background-image: none !important; }`,
         `${TB} a[href], ${TB} a[href] *:not(svg, svg *) { color: var(--cv-link) !important; }`,
         `${TB} a[href]:visited { color: var(--cv-visited) !important; }`,
@@ -249,9 +251,10 @@
       }
     }
     touched.clear();
-    for (const el of document.querySelectorAll("[data-cv-icon], [data-cv-bgtext]")) {
+    for (const el of document.querySelectorAll("[data-cv-icon], [data-cv-bgtext], [data-cv-clear]")) {
       el.removeAttribute("data-cv-icon");
       el.removeAttribute("data-cv-bgtext");
+      el.removeAttribute("data-cv-clear");
     }
   }
 
@@ -358,6 +361,16 @@
         if (size < min - 0.5) w.fontSize = min + "px";
       }
 
+      if (
+        p.theme !== "original" &&
+        (cs.position === "absolute" || cs.position === "fixed") &&
+        !el.hasAttribute("data-cv-clear") &&
+        !(el.textContent || "").trim() &&
+        !el.querySelector("img, svg, video, canvas, input, textarea, select, iframe")
+      ) {
+        w.clear = true;
+      }
+
       if (p.theme !== "original" && cs.backgroundImage !== "none") {
         // Remove pictures behind text, and big decorative backgrounds.
         // Small ones (icons drawn as backgrounds) stay.
@@ -395,7 +408,7 @@
         }
       }
 
-      if (w.fontSize || w.bgText || w.color || w.halo || w.unpin) writes.push(w);
+      if (w.fontSize || w.bgText || w.clear || w.color || w.halo || w.unpin) writes.push(w);
     }
 
     for (const w of writes) {
@@ -413,6 +426,7 @@
       }
       if (w.fontSize) setStyle(el, "font-size", w.fontSize);
       if (w.bgText) el.setAttribute("data-cv-bgtext", "");
+      if (w.clear) el.setAttribute("data-cv-clear", "");
       if (w.color) setStyle(el, "color", w.color);
       if (w.halo) setStyle(el, "text-shadow", w.halo);
       if (w.unpin) {
