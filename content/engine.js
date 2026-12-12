@@ -24,10 +24,13 @@
     "title", "svg", "math", "wbr", HOST_TAG
   ]);
   const FORM = new Set(["input", "textarea", "select", "button"]);
-  const HEADING = { h1: 1.9, h2: 1.6, h3: 1.4, h4: 1.25, h5: 1.1, h6: 1.0 };
+  const HEADING = { h1: 1.5, h2: 1.3, h3: 1.2, h4: 1.1, h5: 1.0, h6: 1.0 };
   const SMALL = new Set(["small", "sub", "sup"]);
   const ICON_FONT = /icon|awesome|material|glyph|symbol|dashicons|fontello|icomoon|octicon|ionicons|feather/i;
   const CHUNK = 1500;
+  const MARKS = ["data-cv-icon", "data-cv-bgtext", "data-cv-bg", "data-cv-field", "data-cv-border", "data-cv-outline", "data-cv-invert"];
+  const THEME_MARKS = MARKS.slice(2);
+  const FIELD_SKIP = /^(submit|button|reset|checkbox|radio|range|color|file|image|hidden)$/i;
 
   const isExtensionPage = location.protocol === "chrome-extension:";
 
@@ -88,7 +91,7 @@
       out.push(
         // Every element, not a tag list: many sites use custom tags
         // (YouTube's yt-formatted-string) with fixed line heights.
-        `${B} *${EX} { line-height: ${p.lineHeight} !important; }`,
+        `${B} *${EX}:not(button, button *, [role=button], [role=button] *, input, select, textarea) { line-height: ${p.lineHeight} !important; }`,
         // Big headings need less space between their lines.
         `${B} :is(h1, h2, h3, h4, h5, h6, [role=heading])${EX}, ${B} :is(h1, h2, h3, h4, h5, h6, [role=heading]) *${EX}${EX} {` +
           ` line-height: ${Math.min(p.lineHeight, 1.3)} !important; }`
@@ -107,10 +110,6 @@
     }
     if (p.maxLineWidth) {
       out.push(`${B} :is(p, li, dd, blockquote, figcaption) { max-width: 70ch !important; }`);
-    }
-    if (p.fontSize) {
-      // Bigger text needs room: let long words wrap instead of overflowing.
-      out.push(`${B} :is(p, li, td, th, dd, a, span, h1, h2, h3, h4, h5, h6) { overflow-wrap: break-word; }`);
     }
 
     if (p.underlineLinks) {
@@ -179,17 +178,21 @@
           `--cv-border: ${t.border}; --cv-input-bg: ${t.inputBg}; --cv-mark: ${t.mark}; color-scheme: ${dark ? "dark" : "light"}; }`,
         `${T}, ${TB} { background: var(--cv-bg) !important; color: var(--cv-fg) !important; }`,
         `${TB} *:not(img, video, canvas, svg, svg *, picture, iframe, object, embed, math, math *) {` +
-          `background-color: var(--cv-bg) !important; color: var(--cv-fg) !important;` +
-          `text-shadow: none !important; -webkit-text-fill-color: currentColor !important; }`,
-        // Empty layers stacked on top of content (hover effects, ripples) stay see-through.
-        `${TB} [data-cv-clear] { background-color: transparent !important; }`,
-        // Only real dividers get a strong border colour; hidden spacing borders stay hidden.
-        `${TB} :is(hr, table, th, td, fieldset) { border-color: var(--cv-border) !important; }`,
+          `color: var(--cv-fg) !important; text-shadow: none !important; -webkit-text-fill-color: currentColor !important; }`,
+        // Backgrounds and borders are only recoloured where the site actually
+        // painted one (the JS pass marks those). Invisible layers stay invisible.
+        `${TB} [data-cv-bg] { background-color: var(--cv-bg) !important; }`,
+        `${TB} [data-cv-field] { background-color: var(--cv-input-bg) !important; }`,
+        `${TB} [data-cv-border] { border-color: var(--cv-border) !important; }`,
+        `${TB} [data-cv-outline] { background-color: var(--cv-input-bg) !important; box-shadow: inset 0 0 0 2px var(--cv-border) !important; }`,
+        `${TB} hr { border-color: var(--cv-border) !important; }`,
         `${TB} [data-cv-bgtext] { background-image: none !important; }`,
         `${TB} a[href], ${TB} a[href] *:not(svg, svg *) { color: var(--cv-link) !important; }`,
         `${TB} a[href]:visited { color: var(--cv-visited) !important; }`,
-        `${TB} :is(input, textarea, select, button, [contenteditable=""], [contenteditable=true]):not([type=checkbox], [type=radio], [type=range], [type=color]) {` +
-          `background-color: var(--cv-input-bg) !important; border: 2px solid var(--cv-border) !important; }`,
+        // Coloured buttons become solid: dark fill, light text.
+        `${TB} [data-cv-invert][data-cv-invert] { background-color: var(--cv-fg) !important; background-image: none !important;` +
+          `color: var(--cv-bg) !important; border-color: var(--cv-fg) !important; }`,
+        `${TB} [data-cv-invert][data-cv-invert] *:not(svg *) { color: var(--cv-bg) !important; background-color: transparent !important; }`,
         `${TB} ::placeholder { color: var(--cv-fg) !important; opacity: 0.75 !important; }`,
         `${TB} mark { background-color: var(--cv-mark) !important; }`,
         `${T} ::selection { background: var(--cv-fg) !important; color: var(--cv-bg) !important; }`
@@ -251,11 +254,8 @@
       }
     }
     touched.clear();
-    for (const el of document.querySelectorAll("[data-cv-icon], [data-cv-bgtext], [data-cv-clear]")) {
-      el.removeAttribute("data-cv-icon");
-      el.removeAttribute("data-cv-bgtext");
-      el.removeAttribute("data-cv-clear");
-    }
+    const sel = MARKS.map((m) => `[${m}]`).join(", ");
+    for (const el of document.querySelectorAll(sel)) for (const m of MARKS) el.removeAttribute(m);
   }
 
   /* ---------------- The JavaScript pass ---------------- */
@@ -325,6 +325,55 @@
     return list;
   }
 
+  function visibleBorder(cs) {
+    for (const side of ["Top", "Right", "Bottom", "Left"]) {
+      if (parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== "none" && cs[`border${side}Style`] !== "hidden") {
+        const c = C.parse(cs[`border${side}Color`]);
+        if (c && c.a > 0.1) return true;
+      }
+    }
+    return false;
+  }
+
+  function isInteractive(el, tag) {
+    if (tag === "button" || tag === "summary") return true;
+    if (tag === "a" && el.hasAttribute("href")) return true;
+    if (tag === "input" && /^(submit|button|reset)$/i.test(el.type)) return true;
+    const role = el.getAttribute("role");
+    return role === "button" || role === "link" || role === "tab" || role === "menuitem";
+  }
+
+  /** Decides how an element is recoloured in a colour theme. */
+  function themeMarks(el, cs, tag) {
+    const marks = [];
+    const bg = C.parse(cs.backgroundColor);
+    const hasBg = bg && bg.a >= 0.1;
+    const border = visibleBorder(cs);
+    const field = (tag === "input" && !FIELD_SKIP.test(el.type)) || tag === "textarea" || tag === "select";
+    if (field) {
+      if (border) marks.push("data-cv-field", "data-cv-border");
+      else {
+        // Draw a box unless the site already frames the field (like a search bar).
+        const p1 = el.parentElement;
+        const p2 = p1 && p1.parentElement;
+        const framed = [p1, p2].some((n) => n && visibleBorder(getComputedStyle(n)));
+        if (!framed) marks.push("data-cv-outline");
+      }
+      return marks;
+    }
+    if (hasBg && isInteractive(el, tag)) {
+      // Strong colour (blue "Buy", green "Sign in") -> solid dark button.
+      // Pale tint (grey pill) -> clear outline.
+      const solid = C.over(bg, C.WHITE);
+      marks.push(C.luminance(solid) < 0.55 ? "data-cv-invert" : "data-cv-outline");
+      if (border) marks.push("data-cv-border");
+      return marks;
+    }
+    if (hasBg) marks.push("data-cv-bg");
+    if (border) marks.push("data-cv-border");
+    return marks;
+  }
+
   function processChunk(els, p, gen) {
     if (gen !== generation) return;
     const vh = window.innerHeight || 800;
@@ -357,28 +406,22 @@
 
       if (p.fontSize && (text || form)) {
         const size = parseFloat(cs.fontSize) || 16;
-        const min = Math.round(minSizeFor(el, p.fontSize));
+        // The page is zoomed already; only text that is still small is raised.
+        const min = Math.round(minSizeFor(el, p.fontSize / zoomFor(p)));
         if (size < min - 0.5) w.fontSize = min + "px";
       }
 
-      if (
-        p.theme !== "original" &&
-        (cs.position === "absolute" || cs.position === "fixed") &&
-        !el.hasAttribute("data-cv-clear") &&
-        !(el.textContent || "").trim() &&
-        !el.querySelector("img, svg, video, canvas, input, textarea, select, iframe")
-      ) {
-        w.clear = true;
+      if (p.theme !== "original" && !THEME_MARKS.some((m) => el.hasAttribute(m))) {
+        w.marks = themeMarks(el, cs, tag);
       }
 
       if (p.theme !== "original" && cs.backgroundImage !== "none") {
         // Remove pictures behind text, and big decorative backgrounds.
         // Small ones (icons drawn as backgrounds) stay.
-        if (text) w.bgText = true;
-        else {
-          const r = el.getBoundingClientRect();
-          if (r.width > 160 && r.height > 100) w.bgText = true;
-        }
+        const r = el.getBoundingClientRect();
+        const big = r.width > 160 && r.height > 100;
+        const holdsText = text || ((r.width > 48 || r.height > 48) && (el.textContent || "").trim());
+        if (big || holdsText) w.bgText = true;
       }
 
       if (p.theme === "original" && p.contrastTarget && (text || form)) {
@@ -408,7 +451,7 @@
         }
       }
 
-      if (w.fontSize || w.bgText || w.clear || w.color || w.halo || w.unpin) writes.push(w);
+      if (w.fontSize || w.bgText || (w.marks && w.marks.length) || w.color || w.halo || w.unpin) writes.push(w);
     }
 
     for (const w of writes) {
@@ -426,7 +469,7 @@
       }
       if (w.fontSize) setStyle(el, "font-size", w.fontSize);
       if (w.bgText) el.setAttribute("data-cv-bgtext", "");
-      if (w.clear) el.setAttribute("data-cv-clear", "");
+      if (w.marks) for (const m of w.marks) el.setAttribute(m, "");
       if (w.color) setStyle(el, "color", w.color);
       if (w.halo) setStyle(el, "text-shadow", w.halo);
       if (w.unpin) {
@@ -522,7 +565,23 @@
 
   /* ---------------- Public API ---------------- */
 
-  function remove() {
+  let zoom = 1;
+
+  // ClearView's own pages can't use tab zoom, so text there is raised directly.
+  function zoomFor(p) {
+    return isExtensionPage ? 1 : CV.zoomFor(p);
+  }
+
+  /** Page zoom: the site re-lays itself out, so nothing gets cut off. */
+  function setZoom(factor) {
+    if (factor === zoom || isExtensionPage) return;
+    zoom = factor;
+    try {
+      chrome.runtime.sendMessage({ type: "cv-zoom", factor }, () => void chrome.runtime.lastError);
+    } catch (e) {}
+  }
+
+  function teardown() {
     generation++;
     stopObserving();
     restoreAll();
@@ -531,12 +590,21 @@
     setStylesheet("");
   }
 
+  function remove() {
+    teardown();
+    setZoom(1);
+  }
+
   function apply(p) {
-    remove();
-    if (!p || !CV.isProfileActive(p)) return;
+    teardown();
+    if (!p || !CV.isProfileActive(p)) {
+      setZoom(1);
+      return;
+    }
     profile = p;
     const gen = generation;
     markHtml();
+    setZoom(zoomFor(p));
     setStylesheet(buildCSS(p));
     whenBody(() => {
       if (gen !== generation) return;

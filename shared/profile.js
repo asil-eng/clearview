@@ -189,4 +189,6 @@
   CV.sanitizeProfile = sanitize;
   CV.applyChanges = applyChanges;
   CV.isProfileActive = isActive;
+  /** How much to zoom the page for a profile's text size (16px = no zoom). */
+  CV.zoomFor = (p) => (p && p.enabled && p.fontSize ? Math.min(1.75, Math.max(1, Math.round((p.fontSize / 16) * 100) / 100)) : 1);
 })(typeof globalThis !== "undefined" ? globalThis : self);

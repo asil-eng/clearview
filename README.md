@@ -90,6 +90,10 @@ popup/ options/ welcome/ test/   extension pages
 
 The vision test, the presets and the AI all produce the same thing: a **profile**. One engine applies it.
 
-The stylesheet is inserted as a **user stylesheet**, so its rules win over the site's own CSS. Text size, contrast fixes and sticky headers are handled by a JavaScript pass that also runs on content added later.
+Text is made bigger in two steps. First, **page zoom** for that tab only: the site lays itself out again, so menus and sidebars adapt instead of cutting words off. Then any text that is still small is raised to the minimum.
+
+The colour themes recolour **only what the site actually painted**. Backgrounds the site set become the theme colour, borders it drew become strong, coloured buttons become solid, and pale buttons get an outline. Invisible layers stay invisible, so nothing gets covered.
+
+The stylesheet is inserted as a **user stylesheet**, so its rules win over the site's own CSS. A JavaScript pass handles text size, contrast fixes, colour marks and sticky headers, and it also runs on content added later.
 
 Fonts: Atkinson Hyperlegible by the Braille Institute, under the SIL Open Font License (`fonts/OFL.txt`).

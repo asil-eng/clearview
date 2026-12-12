@@ -44,6 +44,18 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   for (const key of cssChains.keys()) if (key.startsWith(tabId + ":")) cssChains.delete(key);
 });
 
+/* ---------------- Page zoom ---------------- */
+
+async function setZoom(msg, sender) {
+  const tabId = sender.tab && sender.tab.id;
+  if (tabId == null || sender.frameId) return { ok: false };
+  // Per-tab: never changes the user's saved zoom for the site.
+  await chrome.tabs.setZoomSettings(tabId, { mode: "automatic", scope: "per-tab" });
+  const factor = Number(msg.factor) || 1;
+  await chrome.tabs.setZoom(tabId, factor === 1 ? 0 : Math.min(3, Math.max(0.5, factor)));
+  return { ok: true };
+}
+
 /* ---------------- OpenAI ---------------- */
 
 class UserError extends Error {}
@@ -202,6 +214,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
     case "cv-css":
       return respond(updateCss(msg, sender), sendResponse);
+    case "cv-zoom":
+      return respond(setZoom(msg, sender), sendResponse);
     case "cv-ai-remodel":
       return respond(aiRemodel(msg), sendResponse);
     case "cv-ai-find":
