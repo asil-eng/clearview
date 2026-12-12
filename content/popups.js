@@ -182,12 +182,33 @@
       });
       if (r.width * r.height > vw * vh * 0.12 || backdrop) close(root, "overlay");
     }
-    // 4. Bars stuck to the bottom asking about cookies or sign-ups.
+    // 4. Floating video ads in a corner.
+    floatingVideoAds();
+    // 5. Bars stuck to the bottom asking about cookies or sign-ups.
     const bottom = document.elementFromPoint(vw / 2, vh - 30);
     const bar = bottom && fixedRoot(bottom);
     if (bar && isPopup(bar) && /cookie|consent|privacy|subscribe|newsletter|sign up|ad ?block/i.test(bar.innerText || "")) {
       const r = bar.getBoundingClientRect();
       if (r.width > vw * 0.5 && r.height < vh * 0.6) close(bar, "bar");
+    }
+  }
+
+  /** Floating video players stuck in a corner (outstream video ads). */
+  function floatingVideoAds() {
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const seen = new Set();
+    for (const [x, y] of [[vw - 160, vh - 120], [vw - 160, 200], [160, vh - 120], [vw - 160, vh / 2]]) {
+      const el = document.elementFromPoint(x, y);
+      const root = el && !isOurs(el) && fixedRoot(el);
+      if (!root || seen.has(root) || root.hasAttribute("data-cv-closed") || userOpened.has(root)) continue;
+      seen.add(root);
+      if (!visible(root) || !root.querySelector("video, iframe")) continue;
+      const r = root.getBoundingClientRect();
+      if (r.width * r.height > vw * vh * 0.45 || r.width > vw * 0.8) continue; // not a corner box
+      if ((root.innerText || "").length > 300) continue;
+      const adLike = /advert|sponsored|powered by|\bads?\b/i.test(root.innerText || "") || /\bad|vid|player|sticky|float/i.test(`${root.id} ${root.className}`);
+      if (adLike || closeButton(root)) close(root, "video-ad");
     }
   }
 

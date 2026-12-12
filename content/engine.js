@@ -173,7 +173,10 @@
           `[id*="outbrain" i], [class*="outbrain" i], iframe[src*="doubleclick"], iframe[src*="googlesyndication"], ` +
           `iframe[src*="adservice"], iframe[id^="google_ads"], iframe[src*="amazon-adsystem"], iframe[src*="adnxs"], ` +
           `[id^="ad-slot" i], [class*="ad-slot" i], [id*="sponsored-ad" i], .adsbox, .ad-wrapper, .ad-unit, .adunit, ` +
-          `amp-ad, amp-embed[type="taboola"], [data-testid="ad"], [data-ad], [data-ad-client]) { display: none !important; }`
+          `amp-ad, amp-embed[type="taboola"], [data-testid="ad"], [data-ad], [data-ad-client], ` +
+          `[id*="vidcrunch" i], [class*="vidcrunch" i], [id*="primis" i], [class*="primis-player" i], [class*="cnx-player" i], ` +
+          `[id*="aniview" i], [class*="aniview" i], [id*="vdo_ai" i], [id*="ezoic-pub-ad" i], [class*="ezoic-ad" i], ` +
+          `.adthrive-ad, [id^="AdThrive"], .mv-ad-box, [class*="mediavine" i], [id*="freestar" i], [class*="adpushup" i]) { display: none !important; }`
       );
     }
 
