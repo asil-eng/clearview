@@ -24,6 +24,7 @@
     readableFont: false,
     boldText: false,
     maxLineWidth: false,
+    focusColumn: 0, // width in characters for short lines and Focus view (0 = 70 / 60)
 
     // Colour and contrast
     theme: "original", // original | light | dark | warm-dark | yellow-black
@@ -45,7 +46,8 @@
 
     // Never miss a message
     offscreenAlerts: false,
-    alertMode: "offscreen", // offscreen | all
+    alertMode: "offscreen", // offscreen | outside-view | all
+    viewRadius: 0, // px around the pointer counted as "in view" (outside-view mode)
     speakAlerts: false,
 
     // Panel
@@ -108,7 +110,7 @@
   const ENUMS = {
     source: ["none", "preset", "test", "custom"],
     theme: Object.keys(THEMES),
-    alertMode: ["offscreen", "all"],
+    alertMode: ["offscreen", "outside-view", "all"],
     colorBlind: ["none", "red-green", "red-weak", "blue-yellow", "complete"]
   };
 
@@ -119,7 +121,9 @@
     wordSpacing: [0, 0, 0, 0.4],
     dimImages: [0, 0, 0, 0.6],
     warmth: [0, 0, 0, 1],
-    cvdStrength: [1.5, 0, 0.5, 3]
+    cvdStrength: [1.5, 0, 0.5, 3],
+    focusColumn: [0, 0, 30, 90],
+    viewRadius: [0, 0, 120, 800]
   };
 
   const CONDITIONS = [
@@ -135,7 +139,8 @@
     const n = Number(value);
     const [off, , min, max] = RANGES[key];
     if (!Number.isFinite(n) || n <= 0) return off;
-    return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+    const v = Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+    return key === "focusColumn" || key === "viewRadius" ? Math.round(v) : v;
   }
 
   /** Returns a complete, safe profile. Unknown keys are dropped. */

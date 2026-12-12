@@ -57,6 +57,7 @@
   }
 
   CV.main = {
+    profile: () => profile,
     adjustFont(delta) {
       const current = profile.fontSize || 16;
       const label = profile.label && !/ \(adjusted\)$/.test(profile.label) ? profile.label + " (adjusted)" : profile.label || "Custom";

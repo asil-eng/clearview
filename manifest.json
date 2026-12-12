@@ -36,6 +36,7 @@
         "content/alerts.js",
         "content/finder.js",
         "content/magnifier.js",
+        "content/reader.js",
         "content/main.js"
       ]
     }

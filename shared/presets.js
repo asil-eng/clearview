@@ -187,8 +187,47 @@
       id: "tunnel-vision",
       name: "Tunnel Vision",
       emoji: "🎯",
-      who: "Glaucoma, losing side vision",
-      built: false
+      who: "Glaucoma, retinitis pigmentosa, losing side vision",
+      built: true,
+      defaultLevel: "mild",
+      levels: {
+        mild: {
+          name: "Mild",
+          about: "Shorter lines, nothing sticking to the edges, a big pointer, and messages that pop up away from where you're looking are brought to you. Use 📖 Focus view (Alt+Shift+R) to read any article in one narrow centre column.",
+          settings: {
+            maxLineWidth: true,
+            focusColumn: 50,
+            unpinSticky: true,
+            hideClutter: true,
+            reduceMotion: true,
+            bigCursor: true,
+            focusRing: true,
+            underlineLinks: true,
+            offscreenAlerts: true,
+            alertMode: "outside-view",
+            viewRadius: 350,
+            speakAlerts: false
+          }
+        },
+        strong: {
+          name: "Strong",
+          about: "For a very small field of view: very short lines, a narrower Focus view column, alerts for anything outside a small circle around your pointer, read aloud.",
+          settings: {
+            maxLineWidth: true,
+            focusColumn: 38,
+            unpinSticky: true,
+            hideClutter: true,
+            reduceMotion: true,
+            bigCursor: true,
+            focusRing: true,
+            underlineLinks: true,
+            offscreenAlerts: true,
+            alertMode: "outside-view",
+            viewRadius: 220,
+            speakAlerts: true
+          }
+        }
+      }
     },
     {
       id: "central-loss",
@@ -214,6 +253,8 @@
         if (TAKE_MAX.includes(k)) out[k] = Math.max(out[k] || 0, v || 0);
         else if (typeof v === "boolean") out[k] = Boolean(out[k]) || v;
         else if (k === "theme") out[k] = (THEME_RANK[v] || 0) >= (THEME_RANK[out[k]] || 0) ? v : out[k];
+        else if (k === "focusColumn" || k === "viewRadius") out[k] = out[k] ? Math.min(out[k], v) : v;
+        else if (k === "alertMode") out[k] = out[k] === "outside-view" || out[k] === "all" ? out[k] : v;
         else if (v !== "none" && v !== undefined) out[k] = v;
       }
     }

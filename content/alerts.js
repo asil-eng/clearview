@@ -66,6 +66,24 @@
     return r.left > window.innerWidth ? "It appeared to the right, off screen." : "It appeared to the left, off screen.";
   }
 
+  /** Is the message far from where the user is looking (tunnel vision)? */
+  function outsideView(r) {
+    const look = lookingAt() || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const radius = profile.viewRadius || 300;
+    const dx = Math.max(r.left - look.x, 0, look.x - r.right);
+    const dy = Math.max(r.top - look.y, 0, look.y - r.bottom);
+    return Math.hypot(dx, dy) > radius;
+  }
+
+  function cornerText(r) {
+    const cx = (r.left + r.right) / 2;
+    const cy = (r.top + r.bottom) / 2;
+    const v = cy < window.innerHeight / 3 ? "top" : cy > (window.innerHeight * 2) / 3 ? "bottom" : "middle";
+    const h = cx < window.innerWidth / 3 ? "left" : cx > (window.innerWidth * 2) / 3 ? "right" : "";
+    const spot = v === "middle" ? (h ? `${h} side` : "middle") : `${v}${h ? " " + h : ""}`;
+    return `It appeared at the ${spot} of the screen.`;
+  }
+
   function speak(text) {
     try {
       speechSynthesis.cancel();
@@ -104,7 +122,8 @@
     seen.set(el, text);
 
     if (Date.now() - startedAt < GRACE_MS) return; // already there when the page loaded
-    if (profile.alertMode !== "all" && !offscreen(r)) return;
+    const away = offscreen(r) || (profile.alertMode === "outside-view" && outsideView(r));
+    if (profile.alertMode !== "all" && !away) return;
     const last = recent.get(text);
     if (last && Date.now() - last < 8000) return;
     recent.set(text, Date.now());
@@ -114,7 +133,7 @@
     CV.ui.showAlert({
       text: short,
       kind,
-      where: offscreen(r) ? whereText(r) : "",
+      where: offscreen(r) ? whereText(r) : away ? cornerText(r) : "",
       position: lookingAt(),
       onGo: () => {
         el.scrollIntoView({ block: "center", behavior: "auto" });

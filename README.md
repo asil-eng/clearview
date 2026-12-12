@@ -15,7 +15,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
    | 🔍 Low Vision (Mild / Strong) | ✅ Built |
    | 🎨 Colour Blind (Green-weak / Red-weak / Blue-Yellow / No colour) | ✅ Built |
    | 🌙 Light Sensitivity (Mild / Strong) | ✅ Built |
-   | 🎯 Tunnel Vision | Coming soon |
+   | 🎯 Tunnel Vision (Mild / Strong) | ✅ Built |
    | ⭕ Central Vision Loss | Coming soon |
 
 3. **Tell us what you need (AI).** Type or say something like "the text is too small and the page is too bright". The AI turns it into settings, and ClearView's code checks the result: text never goes below 14px, and contrast protection stays on.
@@ -30,6 +30,8 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
 - **Colour blindness:** colours the person confuses are shifted (for red-green, greens become blue). Charts drawn in SVG are recoloured the same way, so they still match their legends. Photos, image files and embedded frames get a colour-correction filter (daltonization on linear light, based on Machado et al. 2009). **Colour boost** in the panel sets how strong it is (50–300%), live. Red-weak users also get brighter reds. Pale tints, like light green "success" and light pink "error" boxes, are separated too. Wherever colour alone carries meaning, a symbol is added: "In stock" becomes **✔ In stock**, "Payment failed" becomes **✖ Payment failed**, and price changes get **▲ / ▼**. Fields marked as errors get a dashed outline.
 - **Light sensitivity:** a soft, warm dark mode (beige on warm dark grey, never pure white on black). Pictures and videos are dimmed, blue light is reduced with a warm tint, and animations and autoplaying video stop. Coloured buttons become dark tiles with a bright edge instead of bright blocks, and ClearView's own panel and pages go dark too.
 - **See it colour blind:** a button in the panel shows the page the way a colour-blind person sees it, so others can see the problem and the fix.
+- **📖 Focus view (Alt+Shift+R):** pulls the main text out of any article and shows it as one narrow column in the middle of the screen, without menus, sidebars or ads. You can make the text bigger or smaller and the column narrower or wider. It's built for tunnel vision but useful for everyone.
+- **Tunnel vision:** shorter lines, headers and banners that stop sticking to the screen edges, and a big pointer. Messages that pop up **on screen but away from where you're looking** (a toast in the corner, for example) are brought to the pointer and can be read aloud.
 - **Enlarge pictures:** point at a picture, then press **Enlarge** to see it full screen with zoom.
 
 The panel opens from the round button on every page or with **Alt+Shift+M**.
@@ -59,6 +61,7 @@ The default model is `gpt-4o-mini`; you can change it in Settings. Set a small s
 | Alt+Shift+M | Open the panel on the page |
 | Alt+Shift+F | Where is it? |
 | Alt+Shift+C | Turn ClearView on or off for this site |
+| Alt+Shift+R | Focus view on or off |
 
 ## Testing with the demo page
 

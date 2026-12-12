@@ -120,7 +120,9 @@ const REMODEL_KEYS = {
   reduceMotion: "boolean: stop animations and autoplaying video",
   enlargeImages: "boolean: show an Enlarge button on pictures",
   offscreenAlerts: "boolean: bring error messages and notifications that appear off-screen to where the user is looking",
-  alertMode: "'offscreen' (only alert for messages out of view) or 'all' (alert for every new message)",
+  alertMode: "'offscreen' (only messages off the screen), 'outside-view' (also messages on screen but far from the pointer: for tunnel vision) or 'all' (every new message)",
+  viewRadius: "integer 120-800: px around the pointer the user can see (outside-view mode). Smaller = narrower vision",
+  focusColumn: "integer 30-90: line length in letters for short lines and Focus view (smaller = narrower column)",
   speakAlerts: "boolean: read those alerts aloud automatically",
   showLauncher: "boolean: show the round ClearView button on pages",
   colorBlind: "'none', 'red-green' (green-weak, the most common: reds and greens look alike), 'red-weak' (reds also look dark or muddy), 'blue-yellow', or 'complete' (little or no colour)",
@@ -142,6 +144,7 @@ Rules:
 - "message" is one or two short, friendly sentences in plain words telling the user what you changed. Do not mention setting names.
 - "Too bright", "hurts my eyes", "glare", "migraine" usually means theme "warm-dark", dimImages about 0.2, warmth about 0.4 and reduceMotion. "Can't see the text" means bigger text and stronger contrast.
 - Never make text smaller than 14px or remove contrast protection.
+- "I only see straight ahead", "tunnel vision", "glaucoma" means maxLineWidth on, focusColumn about 45, unpinSticky, alertMode "outside-view", viewRadius about 300, bigCursor.
 - "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on. "Still can't see it" means raise cvdStrength by 0.5.
 - If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;
 

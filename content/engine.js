@@ -116,7 +116,7 @@
       out.push(`${B} *${EX} { font-weight: 700 !important; }`);
     }
     if (p.maxLineWidth) {
-      out.push(`${B} :is(p, li, dd, blockquote, figcaption) { max-width: 70ch !important; }`);
+      out.push(`${B} :is(p, li, dd, blockquote, figcaption) { max-width: ${p.focusColumn || 70}ch !important; }`);
     }
 
     if (p.underlineLinks) {
@@ -565,9 +565,15 @@
       if (p.unpinSticky && (cs.position === "fixed" || cs.position === "sticky") && el !== document.body) {
         const role = el.getAttribute("role");
         const modal = role === "dialog" || role === "alertdialog" || el.getAttribute("aria-modal") === "true";
-        if (!modal) {
+        // Pop-up messages must stay where they are (alerts handle them).
+        const message =
+          role === "alert" || role === "status" || el.hasAttribute("aria-live") ||
+          /toast|snackbar|notif|flash|popup|modal|tooltip/i.test((el.getAttribute("class") || "") + " " + el.id);
+        if (!modal && !message) {
           const rect = el.getBoundingClientRect();
-          if (rect.height > 0 && rect.height < vh * 0.6) w.unpin = true;
+          const vw = window.innerWidth || 1200;
+          // Only bars that cover the screen edge: headers, footers, banners.
+          if (rect.height > 0 && rect.height < vh * 0.6 && rect.width >= vw * 0.5) w.unpin = true;
         }
       }
 
