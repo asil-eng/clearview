@@ -33,6 +33,7 @@
         "shared/color.js",
         "content/engine.js",
         "content/ui.js",
+        "content/working.js",
         "content/alerts.js",
         "content/finder.js",
         "content/magnifier.js",

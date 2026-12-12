@@ -348,16 +348,17 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-function progress(tabId, text) {
-  if (tabId != null) chrome.tabs.sendMessage(tabId, { type: "cv-remodel-progress", text }).catch(() => {});
-  chrome.runtime.sendMessage({ type: "cv-remodel-progress", text }).catch(() => {});
+function progress(tabId, step, text) {
+  const msg = { type: "cv-remodel-progress", step, text };
+  if (tabId != null) chrome.tabs.sendMessage(tabId, msg).catch(() => {});
+  chrome.runtime.sendMessage(msg).catch(() => {});
 }
 
 /** Research the condition, then design a setup for it. Null if it couldn't. */
 async function designForCondition(condition, request, page, tabId) {
-  progress(tabId, `🔎 Researching ${condition}…`);
+  progress(tabId, "research", `🔎 Researching ${condition}…`);
   const research = await researchCondition(condition, request);
-  progress(tabId, "🎨 Designing your page…");
+  progress(tabId, "design", "🎨 Designing your page…");
   const messages = [
     { role: "system", content: DESIGN_SYSTEM },
     {
@@ -483,6 +484,7 @@ async function aiRemodel({ request, page }, tabId) {
     did: (out && out.did) || [],
     researched: Boolean(out && out.searched),
     css: Boolean(css),
+    cssText: css || "",
     ruleId: entry.rule ? entry.rule.id : null,
     scope,
     changes

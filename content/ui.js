@@ -389,13 +389,8 @@
     if (!text) return;
     els.askBtn.disabled = true;
     els.askResult.hidden = true;
-    showMsg(els.askMsg, "Working on it…");
-    const onProgress = (m) => {
-      if (m && m.type === "cv-remodel-progress" && els.askBtn.disabled) showMsg(els.askMsg, m.text);
-    };
-    chrome.runtime.onMessage.addListener(onProgress);
+    showMsg(els.askMsg, ""); // the working steps show here while the AI works
     const res = await CV.remodel.run(text);
-    chrome.runtime.onMessage.removeListener(onProgress);
     els.askBtn.disabled = false;
     showMsg(els.askMsg, "");
     renderResult(res);

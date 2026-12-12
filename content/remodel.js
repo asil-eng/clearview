@@ -128,19 +128,35 @@
 
   async function run(request) {
     const before = unreadableShare();
-    const res = await send({
+    const W = CV.working;
+    W && W.start();
+    const onProgress = (m) => {
+      if (m && m.type === "cv-remodel-progress" && W) W.step(m.step, m.text);
+    };
+    chrome.runtime.onMessage.addListener(onProgress);
+    let res;
+    try {
+      res = await send({
       type: "cv-ai-remodel",
       request,
-      page: { title: document.title, host: location.hostname, outline: outline(), colours: seenColours() }
-    });
-    if (!res) return { ok: false, error: "Could not reach ClearView. Try reloading the page." };
-    if (res.ok && (res.css || (res.changes && Object.keys(res.changes).length))) {
-      // Give the new styles a moment to apply, then check nothing went badly wrong.
-      await new Promise((r) => setTimeout(r, 1200));
-      const problem = readabilityProblem(before);
-      if (problem) res.warning = `${problem} You can undo it, or keep it if this is what you wanted.`;
+        page: { title: document.title, host: location.hostname, outline: outline(), colours: seenColours() }
+      });
+      if (!res) return { ok: false, error: "Could not reach ClearView. Try reloading the page." };
+      const settingsChanged = Boolean(res.changes && Object.keys(res.changes).length);
+      if (res.ok && (res.css || settingsChanged)) {
+        // A real step: the new styles go in, then we check nothing went badly wrong.
+        W && W.step("apply", "✨ Applying your changes…");
+        await new Promise((r) => setTimeout(r, 700));
+        const problem = readabilityProblem(before);
+        if (problem) res.warning = `${problem} You can undo it, or keep it if this is what you wanted.`;
+        W && W.finish();
+        if (W && !problem) W.reveal(res.cssText, settingsChanged);
+      }
+      return res;
+    } finally {
+      chrome.runtime.onMessage.removeListener(onProgress);
+      W && W.finish();
     }
-    return res;
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
