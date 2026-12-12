@@ -77,13 +77,11 @@
     return { pageBackground: hex(bgOf(el)), text: hex(C.parse(getComputedStyle(el).color)) };
   }
 
-  /** Did a change hide the page or make most text impossible to see? */
-  function readabilityProblem() {
+  /** How much of the page's text can't be seen right now (0-1), or -1 if the page is hidden. */
+  function unreadableShare() {
     const body = document.body;
     const bcs = getComputedStyle(body);
-    if (bcs.display === "none" || bcs.visibility === "hidden" || parseFloat(bcs.opacity) < 0.2) {
-      return "This change hid the whole page.";
-    }
+    if (bcs.display === "none" || bcs.visibility === "hidden" || parseFloat(bcs.opacity) < 0.2) return -1;
     const C = CV.color;
     let total = 0;
     let bad = 0;
@@ -113,11 +111,23 @@
       const fg = C.parse(cs.color);
       if (fg && C.contrast(fg.a < 1 ? C.over(fg, bg || C.WHITE) : fg, bg || C.WHITE) < 1.5) bad++;
     }
-    if (total >= 5 && bad / total > 0.6) return "This change made most of the text very hard to see.";
+    return total >= 5 ? bad / total : 0;
+  }
+
+  /**
+   * Did a change hide the page or make most text impossible to see?
+   * Compared with how the page was before, because many sites keep lots of
+   * hidden text (menus, panels) that was never visible in the first place.
+   */
+  function readabilityProblem(before = 0) {
+    const now = unreadableShare();
+    if (now === -1 && before !== -1) return "This change hid the whole page.";
+    if (now > 0.6 && now - Math.max(0, before) > 0.3) return "This change made most of the text very hard to see.";
     return "";
   }
 
   async function run(request) {
+    const before = unreadableShare();
     const res = await send({
       type: "cv-ai-remodel",
       request,
@@ -127,7 +137,7 @@
     if (res.ok && (res.css || (res.changes && Object.keys(res.changes).length))) {
       // Give the new styles a moment to apply, then check nothing went badly wrong.
       await new Promise((r) => setTimeout(r, 1200));
-      const problem = readabilityProblem();
+      const problem = readabilityProblem(before);
       if (problem) res.warning = `${problem} You can undo it, or keep it if this is what you wanted.`;
     }
     return res;

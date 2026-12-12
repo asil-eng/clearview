@@ -224,6 +224,9 @@ Reply with JSON only:
 Condition guide (mode "new"; pick what fits, adjust to details they give):
 - Presbyopia / reading glasses / "small text is blurry" / older age: fontSize 22, lineHeight 1.5, readableFont, contrastTarget 4.5, bigTargets, enlargeImages, underlineLinks. Keep theme "original" or "light" (dim pages make it worse). No lens, no colour-blind settings.
 - Cataract / cloudy or hazy vision: fontSize 22, boldText, contrastTarget 7, theme "light", dimImages 0.15, warmth 0.2, readableFont, bigTargets, focusRing.
+- Floaters (spots or cobwebs drifting across vision): they show most against big bright, plain backgrounds, so soften the page: theme "warm-dark" (or "dark"), dimImages 0.1, warmth 0.2, fontSize 20, lineHeight 1.5, readableFont, reduceMotion. Never "light" and no extra-strong contrast.
+- Dry eye / eye strain / tired eyes: theme "warm-dark", warmth 0.3, fontSize 20, lineHeight 1.6, reduceMotion.
+- Myopia (short-sighted) at screen distance: fontSize 22, lineHeight 1.5, readableFont. Astigmatism (letters smear or have halos): fontSize 20, readableFont, letterSpacing 0.03, contrastTarget 4.5, theme "original" (light text on black makes halos worse).
 - Glare / light sensitivity / migraine / photophobia: theme "warm-dark", dimImages 0.25, warmth 0.4, reduceMotion, hideClutter.
 - Glaucoma / tunnel vision: maxLineWidth, focusColumn 45, unpinSticky, bigCursor, offscreenAlerts, alertMode "outside-view", viewRadius 300.
 - Macular degeneration / blind spot in the middle: fontSize 28, theme "light", lens, crosshair, offscreenAlerts, alertMode "all", speakAlerts, focusColumn 40.
@@ -231,6 +234,7 @@ Condition guide (mode "new"; pick what fits, adjust to details they give):
 - Colour blindness: colorBlind (type they say, else "red-green"), recolorText, recolorImages, colorCues.
 - Dyslexia: readableFont, lineHeight 1.8, letterSpacing 0.05, wordSpacing 0.15, maxLineWidth, theme "light".
 - Low vision (general): fontSize 24, lineHeight 1.5, readableFont, contrastTarget 7, underlineLinks, focusRing, bigTargets, enlargeImages, offscreenAlerts.
+Anything not listed: think about what the person actually sees (what makes it worse: brightness, small text, motion, clutter, colour) and choose settings that help THAT symptom. Don't default to the general low-vision setup.
 Small tweaks: "bigger" text -> fontSize +4; "too bright" -> theme "warm-dark".
 In "message" for mode "new", say in plain words what you set up and why it helps their condition.
 If something truly can't be done in a browser page (for example changing what the website's server sends), say so kindly in "message".`;
