@@ -203,27 +203,78 @@
     return PRESETS.find((p) => p.id === id);
   }
 
-  /** Builds a full profile from one preset and level. Keeps self-reported info. */
-  function profileFromPreset(id, level, previous) {
-    const preset = find(id);
-    if (!preset || !preset.built) return null;
-    const lvl = preset.levels[level] ? level : preset.defaultLevel;
+  // When two setups disagree, the gentler-on-the-eyes theme wins.
+  const THEME_RANK = { original: 0, light: 1, "yellow-black": 2, dark: 3, "warm-dark": 4 };
+  const TAKE_MAX = ["fontSize", "lineHeight", "letterSpacing", "wordSpacing", "contrastTarget", "dimImages", "warmth"];
+
+  function mergeSettings(list) {
+    const out = {};
+    for (const s of list) {
+      for (const [k, v] of Object.entries(s)) {
+        if (TAKE_MAX.includes(k)) out[k] = Math.max(out[k] || 0, v || 0);
+        else if (typeof v === "boolean") out[k] = Boolean(out[k]) || v;
+        else if (k === "theme") out[k] = (THEME_RANK[v] || 0) >= (THEME_RANK[out[k]] || 0) ? v : out[k];
+        else if (v !== "none" && v !== undefined) out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Builds a full profile from one or more presets, e.g.
+   * [{ id: "low-vision", level: "mild" }, { id: "colour-blind", level: "red-green" }].
+   * Keeps self-reported info. Returns a profile with no setup when the list is empty.
+   */
+  function profileFromPresets(selection, previous) {
     const prev = previous || {};
+    const keep = {
+      enabled: true,
+      showLauncher: prev.showLauncher !== false,
+      colorBlind: prev.colorBlind || "none",
+      conditions: prev.conditions || []
+    };
+    // Same order every time, whatever order they were picked in.
+    const chosen = PRESETS.map((p) => {
+      const pick = (selection || []).find((s) => s.id === p.id);
+      if (!pick || !p.built) return null;
+      const level = p.levels[pick.level] ? pick.level : p.defaultLevel;
+      return { preset: p, level };
+    }).filter(Boolean);
+    if (!chosen.length) return CV.sanitizeProfile(keep);
+    const settings = mergeSettings(chosen.map((c) => c.preset.levels[c.level].settings));
+    // Keep the user's own Colour boost while Colour Blind stays on.
+    const hadColour = prev.source === "preset" && (prev.presets || []).some((p) => p.id === "colour-blind");
+    if (hadColour && settings.cvdStrength && prev.cvdStrength) settings.cvdStrength = prev.cvdStrength;
     return CV.sanitizeProfile(
-      Object.assign({}, preset.levels[lvl].settings, {
-        enabled: true,
+      Object.assign({}, keep, settings, {
         source: "preset",
-        presets: [{ id, level: lvl }],
-        label: `${preset.name} · ${preset.levels[lvl].name}`,
-        showLauncher: prev.showLauncher !== false,
-        // A preset that is about colour sets its own type; others keep the test result.
-        colorBlind: preset.levels[lvl].settings.colorBlind || prev.colorBlind || "none",
-        conditions: prev.conditions || []
+        presets: chosen.map((c) => ({ id: c.preset.id, level: c.level })),
+        label: chosen.map((c) => `${c.preset.name} · ${c.preset.levels[c.level].name}`).join(" + ")
       })
     );
+  }
+
+  /** Builds a profile from a single preset (replacing anything else). */
+  function profileFromPreset(id, level, previous) {
+    return find(id) && find(id).built ? profileFromPresets([{ id, level }], previous) : null;
+  }
+
+  /**
+   * What tapping a level does: switches that setup on (or to that level),
+   * or off if it was already on. Other setups stay on.
+   */
+  function togglePreset(profile, id, level) {
+    const current = profile && profile.source === "preset" ? profile.presets.slice() : [];
+    const i = current.findIndex((p) => p.id === id);
+    if (i >= 0 && (level === null || current[i].level === level)) current.splice(i, 1);
+    else if (i >= 0) current[i] = { id, level };
+    else if (level !== null) current.push({ id, level });
+    return profileFromPresets(current, profile);
   }
 
   CV.PRESETS = PRESETS;
   CV.findPreset = find;
   CV.profileFromPreset = profileFromPreset;
+  CV.profileFromPresets = profileFromPresets;
+  CV.togglePreset = togglePreset;
 })(typeof globalThis !== "undefined" ? globalThis : self);

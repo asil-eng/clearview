@@ -73,12 +73,9 @@
     },
     toggleCvdType() {
       const type = profile.colorBlind === "red-weak" ? "red-green" : "red-weak";
-      const label = profile.source === "preset" && /^Colour Blind/.test(profile.label)
-        ? `Colour Blind · ${type === "red-weak" ? "Red-weak" : "Green-weak"}`
-        : profile.label;
-      const presets = profile.source === "preset" && profile.presets[0] && profile.presets[0].id === "colour-blind"
-        ? [{ id: "colour-blind", level: type }]
-        : profile.presets;
+      const name = type === "red-weak" ? "Red-weak" : "Green-weak";
+      const label = profile.label.replace(/Colour Blind · (Green-weak|Red-weak)/, `Colour Blind · ${name}`);
+      const presets = profile.presets.map((p) => (p.id === "colour-blind" ? { id: p.id, level: type } : p));
       saveProfile(Object.assign({}, profile, { colorBlind: type, label, presets }));
     },
     async toggleSite() {

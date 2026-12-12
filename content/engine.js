@@ -249,22 +249,27 @@
     if (!styleTag.isConnected) (document.head || document.documentElement).appendChild(styleTag);
   }
 
+  /** Swaps the stylesheet. Resolves once the new one is in place. */
   function setStylesheet(css) {
-    const prev = cssText;
-    cssText = css;
-    if (prev === css) return;
-    if (isExtensionPage) {
-      useStyleTag(css);
-      return;
-    }
-    // A USER stylesheet beats every site rule, even inline !important ones.
-    try {
-      chrome.runtime.sendMessage({ type: "cv-css", css, prev }, (res) => {
-        if (chrome.runtime.lastError || !res || !res.ok) useStyleTag(cssText);
-      });
-    } catch (e) {
-      useStyleTag(css);
-    }
+    return new Promise((resolve) => {
+      const prev = cssText;
+      cssText = css;
+      if (prev === css) return resolve();
+      if (isExtensionPage) {
+        useStyleTag(css);
+        return resolve();
+      }
+      // A USER stylesheet beats every site rule, even inline !important ones.
+      try {
+        chrome.runtime.sendMessage({ type: "cv-css", css, prev }, (res) => {
+          if (chrome.runtime.lastError || !res || !res.ok) useStyleTag(cssText);
+          resolve();
+        });
+      } catch (e) {
+        useStyleTag(css);
+        resolve();
+      }
+    });
   }
 
   /* ---------------- Inline changes we can undo ---------------- */
@@ -778,13 +783,21 @@
     const gen = generation;
     markHtml();
     setZoom(zoomFor(p));
-    setStylesheet(buildCSS(p));
     updateFilters();
-    whenBody(() => {
-      if (gen !== generation) return;
-      processRoots([document.body]);
-      startObserving();
-    });
+    // Measure the page only once the new stylesheet is in and the old
+    // changes have finished undoing (short transitions can still be running),
+    // otherwise we would read the previous setup's sizes and colours.
+    setStylesheet(buildCSS(p)).then(() =>
+      setTimeout(
+        () =>
+          whenBody(() => {
+            if (gen !== generation) return;
+            processRoots([document.body]);
+            startObserving();
+          }),
+        50
+      )
+    );
   }
 
   CV.engine = {

@@ -117,3 +117,5 @@ textarea { width: 100%; min-height: 96px; resize: vertical; }
   border: 2px solid currentColor;
   white-space: nowrap;
 }
+.badge.on { background: var(--primary); border-color: var(--primary); color: var(--paper); margin-left: auto; }
+.preset .btn.off { margin-top: 10px; width: 100%; }

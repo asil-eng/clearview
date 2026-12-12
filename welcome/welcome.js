@@ -7,10 +7,11 @@
     const p = CV.sanitizeProfile(profile);
     document.body.classList.toggle("dark", CV.isDarkTheme(p));
     CV.renderPresetCards($("presets"), p, async (id, level) => {
-      const next = CV.profileFromPreset(id, level, p);
+      const next = CV.togglePreset(p, id, level);
       await chrome.storage.sync.set({ profile: next });
       $("picked").hidden = false;
-      $("picked").textContent = `Done! "${next.label}" is on. Open any website to see it.`;
+      $("picked").textContent =
+        next.source === "preset" ? `Done! "${next.label}" is on. Open any website to see it.` : "All setups are off.";
       $("picked").focus();
     });
   }

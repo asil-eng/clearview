@@ -42,7 +42,7 @@
     }
     theme.value = profile.theme;
 
-    CV.renderPresetCards($("presets"), profile, (id, level) => save(CV.profileFromPreset(id, level, profile)));
+    CV.renderPresetCards($("presets"), profile, (id, level) => save(CV.togglePreset(profile, id, level)));
   }
 
   function customLabel() {

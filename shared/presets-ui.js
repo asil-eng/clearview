@@ -20,19 +20,21 @@
   /**
    * @param {HTMLElement} container
    * @param {object} profile current profile
-   * @param {(id: string, level: string) => void} onPick
+   * @param {(id: string, level: string|null) => void} onPick level null = turn off
    */
   function renderPresetCards(container, profile, onPick) {
     container.textContent = "";
-    const current = profile && profile.source === "preset" && profile.presets[0];
+    const active = profile && profile.source === "preset" ? profile.presets : [];
     for (const p of CV.PRESETS) {
-      const isCurrent = current && current.id === p.id;
+      const current = active.find((a) => a.id === p.id);
+      const isCurrent = Boolean(current);
       const card = el("div", { class: `preset${p.built ? "" : " soon"}${isCurrent ? " current" : ""}` });
       card.append(
         el("div", { class: "head" }, [
           el("span", { class: "emoji", text: p.emoji, "aria-hidden": "true" }),
           el("h3", { text: p.name }),
-          p.built ? null : el("span", { class: "badge", text: "Coming soon" })
+          p.built ? null : el("span", { class: "badge", text: "Coming soon" }),
+          isCurrent ? el("span", { class: "badge on", text: "ON" }) : null
         ]),
         el("p", { class: "who", text: p.who })
       );
@@ -47,7 +49,8 @@
               type: "button",
               "aria-pressed": on ? "true" : "false",
               text: lvl.name,
-              "aria-label": `${p.name}: ${lvl.name}. ${lvl.about}`,
+              "aria-label": on ? `${p.name}: ${lvl.name} is on. Press to turn it off.` : `${p.name}: ${lvl.name}. ${lvl.about}`,
+              title: on ? "Tap again to turn off" : "",
               onclick: () => onPick(p.id, key)
             })
           );
@@ -55,6 +58,16 @@
         }
         card.append(row);
         card.append(el("p", { class: "about", text: about || p.levels[p.defaultLevel].about }));
+        if (isCurrent) {
+          card.append(
+            el("button", {
+              class: "btn off",
+              type: "button",
+              text: `Turn off ${p.name}`,
+              onclick: () => onPick(p.id, null)
+            })
+          );
+        }
       }
       container.append(card);
     }
