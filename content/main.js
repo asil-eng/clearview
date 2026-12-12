@@ -33,7 +33,8 @@
         label: profile.source === "none" ? "" : profile.label,
         siteOn: siteOn(),
         host: site,
-        showLauncher: profile.showLauncher
+        showLauncher: profile.showLauncher,
+        dark: CV.isDarkTheme(profile)
       });
     };
     if (document.body) mountUi();

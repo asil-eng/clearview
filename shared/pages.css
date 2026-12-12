@@ -23,6 +23,23 @@
   --focus: #ffb703;
 }
 
+body.dark {
+  --ink: #e9dfcf;
+  --paper: #1d1b18;
+  --muted: #c9bfae;
+  --line: #8a7f70;
+  --soft: #2a2723;
+  --primary: #f2bd6b;
+  --primary-dark: #e0a94f;
+  --ok: #9ccc65;
+  --bad: #ff8a80;
+}
+body.dark .btn.primary { color: #1d1b18; }
+body.dark .btn[aria-pressed="true"] { color: #1d1b18; }
+body.dark .msg, body.dark .msg.error, body.dark .msg.ok { background: var(--soft); }
+body.dark input[type="text"], body.dark input[type="password"], body.dark input[type="search"],
+body.dark select, body.dark textarea { background: var(--soft); }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -68,7 +85,7 @@ input[type="text"], input[type="password"], input[type="search"], select, textar
   padding: 10px 14px;
   border: 2px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--paper);
 }
 textarea { width: 100%; min-height: 96px; resize: vertical; }
 
@@ -82,7 +99,7 @@ textarea { width: 100%; min-height: 96px; resize: vertical; }
   border: 3px solid var(--line);
   border-radius: 14px;
   padding: 14px 16px;
-  background: #fff;
+  background: var(--paper);
 }
 .preset.current { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary); }
 .preset.soon { border-style: dashed; color: var(--muted); }

@@ -201,6 +201,7 @@
       ["original", "Keep website colours", { background: "#ffffff", color: "#222222" }],
       ["light", "Black on cream", { background: CV.THEMES.light.bg, color: CV.THEMES.light.fg }],
       ["dark", "Light on dark", { background: CV.THEMES.dark.bg, color: CV.THEMES.dark.fg }],
+      ["warm-dark", "Soft dark (warm)", { background: CV.THEMES["warm-dark"].bg, color: CV.THEMES["warm-dark"].fg }],
       ["yellow-black", "Yellow on black", { background: CV.THEMES["yellow-black"].bg, color: CV.THEMES["yellow-black"].fg }]
     ];
     const nextBtn = h("button", { class: "btn primary big", type: "button", text: "Next ▶", disabled: !state.theme, onclick: colourStep });
@@ -337,6 +338,8 @@
       recolorText: Boolean(state.colour && /^(red-green|blue-yellow)$/.test(state.colour.type)),
       recolorImages: Boolean(state.colour && /^(red-green|blue-yellow)$/.test(state.colour.type)),
       colorCues: Boolean(state.colour && state.colour.type !== "none"),
+      dimImages: cond.includes("glare") || cond.includes("cataract") ? 0.15 : 0,
+      warmth: cond.includes("glare") ? 0.3 : 0,
       conditions: cond
     });
   }

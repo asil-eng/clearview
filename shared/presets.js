@@ -132,7 +132,38 @@
       name: "Light Sensitivity",
       emoji: "🌙",
       who: "Glare, migraines, eye strain, bright screens hurt",
-      built: false
+      built: true,
+      defaultLevel: "mild",
+      levels: {
+        mild: {
+          name: "Mild",
+          about: "Soft warm dark mode, slightly dimmer pictures, less blue light, and no flashing animations.",
+          settings: {
+            theme: "warm-dark",
+            dimImages: 0.15,
+            warmth: 0.3,
+            reduceMotion: true,
+            hideClutter: true,
+            focusRing: true,
+            underlineLinks: false,
+            contrastTarget: 0
+          }
+        },
+        strong: {
+          name: "Strong",
+          about: "Darker and warmer: pictures dimmed more, much less blue light, no animations or autoplaying video, ads hidden.",
+          settings: {
+            theme: "warm-dark",
+            dimImages: 0.3,
+            warmth: 0.6,
+            reduceMotion: true,
+            hideClutter: true,
+            focusRing: true,
+            underlineLinks: true,
+            contrastTarget: 0
+          }
+        }
+      }
     },
     {
       id: "tunnel-vision",

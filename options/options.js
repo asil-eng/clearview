@@ -10,6 +10,8 @@
     { key: "letterSpacing", label: "Space between letters", options: [[0, "Website default"], [0.02, "A little"], [0.05, "More"], [0.08, "Lots"], [0.12, "Very large"]] },
     { key: "wordSpacing", label: "Space between words", options: [[0, "Website default"], [0.06, "A little"], [0.12, "More"], [0.2, "Lots"], [0.3, "Very large"]] },
     { key: "alertMode", label: "Message alerts", options: [["offscreen", "Only when off screen"], ["all", "Every new message"]] },
+    { key: "dimImages", label: "Dim pictures and videos", options: [[0, "No"], [0.15, "A little"], [0.3, "More"], [0.45, "A lot"]] },
+    { key: "warmth", label: "Less blue light (warm tint)", options: [[0, "No"], [0.3, "A little"], [0.6, "More"], [0.9, "A lot"]] },
     { key: "colorBlind", label: "Colour blindness", options: [["none", "None"], ["red-green", "Red-green"], ["blue-yellow", "Blue-yellow"], ["complete", "Little or no colour"]] }
   ];
 
@@ -92,6 +94,7 @@
   }
 
   function render(disabledSites) {
+    document.body.classList.toggle("dark", CV.isDarkTheme(profile));
     $("current").textContent = profile.source === "none" ? "No setup chosen yet." : `Your setup: ${profile.label}`;
     for (const s of SELECTS) {
       const select = $(`sel-${s.key}`);

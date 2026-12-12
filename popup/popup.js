@@ -24,6 +24,7 @@
   }
 
   function render() {
+    document.body.classList.toggle("dark", CV.isDarkTheme(profile));
     $("master").textContent = profile.enabled ? "ClearView is ON" : "ClearView is OFF";
     $("master").setAttribute("aria-pressed", String(profile.enabled));
 

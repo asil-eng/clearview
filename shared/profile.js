@@ -26,8 +26,12 @@
     maxLineWidth: false,
 
     // Colour and contrast
-    theme: "original", // original | light | dark | yellow-black
+    theme: "original", // original | light | dark | warm-dark | yellow-black
     contrastTarget: 0, // 0 = off, 4.5 or 7 (WCAG ratios)
+
+    // Light sensitivity
+    dimImages: 0, // 0-0.6: how much darker pictures and videos get
+    warmth: 0, // 0-1: how much blue light is taken out (warm tint)
 
     // Easier to use
     underlineLinks: false,
@@ -78,6 +82,16 @@
       inputBg: "#1e1e1e",
       mark: "#5c4a00"
     },
+    "warm-dark": {
+      name: "Soft dark (warm)",
+      bg: "#1d1b18",
+      fg: "#e9dfcf",
+      link: "#f2bd6b",
+      visited: "#d9a3e0",
+      border: "#8a7f70",
+      inputBg: "#2a2723",
+      mark: "#5a4410"
+    },
     "yellow-black": {
       name: "Yellow on black",
       bg: "#000000",
@@ -101,7 +115,9 @@
     fontSize: [0, 0, 14, 48], // [off value, unused, min, max]
     lineHeight: [0, 0, 1.2, 2.4],
     letterSpacing: [0, 0, 0, 0.15],
-    wordSpacing: [0, 0, 0, 0.4]
+    wordSpacing: [0, 0, 0, 0.4],
+    dimImages: [0, 0, 0, 0.6],
+    warmth: [0, 0, 0, 1]
   };
 
   const CONDITIONS = [
@@ -185,6 +201,8 @@
         p.enlargeImages ||
         p.offscreenAlerts ||
         p.colorCues ||
+        p.dimImages > 0 ||
+        p.warmth > 0 ||
         (p.colorBlind !== "none" && (p.recolorText || p.recolorImages)))
     );
   }
@@ -195,6 +213,8 @@
   CV.sanitizeProfile = sanitize;
   CV.applyChanges = applyChanges;
   CV.isProfileActive = isActive;
+  /** Dark themes: ClearView's own panel and pages go dark too. */
+  CV.isDarkTheme = (p) => Boolean(p && p.enabled && ["dark", "warm-dark", "yellow-black"].includes(p.theme));
   /** How much to zoom the page for a profile's text size (16px = no zoom). */
   CV.zoomFor = (p) => (p && p.enabled && p.fontSize ? Math.min(1.75, Math.max(1, Math.round((p.fontSize / 16) * 100) / 100)) : 1);
 })(typeof globalThis !== "undefined" ? globalThis : self);

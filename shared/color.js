@@ -175,7 +175,15 @@
     }
   };
 
+  /** Takes blue light out (warm tint). amount 0-1. */
+  function warmMatrix(amount) {
+    const g = (1 - 0.12 * amount).toFixed(3);
+    const b = (1 - 0.45 * amount).toFixed(3);
+    return `1 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`;
+  }
+
   CV.color = {
+    warmMatrix,
     parse, luminance, contrast, over, mix, fixContrast, toCss, greyForContrast, toHsl, fromHsl,
     remapForCvd, signalHue, CVD_MATRIX, BLACK, WHITE
   };

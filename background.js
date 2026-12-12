@@ -107,7 +107,9 @@ const REMODEL_KEYS = {
   readableFont: "boolean: switch to a very readable font (Atkinson Hyperlegible)",
   boldText: "boolean: make body text bold",
   maxLineWidth: "boolean: keep lines short (about 70 characters) so they are easier to follow",
-  theme: "'original' (keep website colours), 'light' (black text on cream), 'dark' (light text on dark grey), 'yellow-black' (yellow text on black, strongest contrast)",
+  theme: "'original' (keep website colours), 'light' (black text on cream), 'dark' (light text on dark grey), 'warm-dark' (soft beige text on warm dark grey, best for glare and light sensitivity), 'yellow-black' (yellow text on black, strongest contrast)",
+  dimImages: "number 0-0.6: make pictures and videos darker (0.15 a little, 0.3 more)",
+  warmth: "number 0-1: take out blue light with a warm tint (0.3 a little, 0.6 more)",
   contrastTarget: "4.5 or 7: minimum contrast for text when theme is 'original'. 7 is stronger.",
   underlineLinks: "boolean: always underline links",
   focusRing: "boolean: big bright outline around whatever the keyboard is on",
@@ -137,7 +139,7 @@ Rules:
 - Reply with JSON only: {"changes": {...}, "message": "..."}.
 - "changes" holds only the settings that should change.
 - "message" is one or two short, friendly sentences in plain words telling the user what you changed. Do not mention setting names.
-- "Too bright", "hurts my eyes", "glare" usually means theme "dark". "Can't see the text" means bigger text and stronger contrast.
+- "Too bright", "hurts my eyes", "glare", "migraine" usually means theme "warm-dark", dimImages about 0.2, warmth about 0.4 and reduceMotion. "Can't see the text" means bigger text and stronger contrast.
 - Never make text smaller than 14px or remove contrast protection.
 - "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on.
 - If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;

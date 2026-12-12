@@ -14,7 +14,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
    |---|---|
    | 🔍 Low Vision (Mild / Strong) | ✅ Built |
    | 🎨 Colour Blind (Red-Green / Blue-Yellow / No colour) | ✅ Built |
-   | 🌙 Light Sensitivity | Coming soon |
+   | 🌙 Light Sensitivity (Mild / Strong) | ✅ Built |
    | 🎯 Tunnel Vision | Coming soon |
    | ⭕ Central Vision Loss | Coming soon |
 
@@ -28,6 +28,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
 - **Off-screen alerts:** when an error, "added to cart" or warning message appears somewhere you're not looking, ClearView brings it to you. It offers **Take me there** and **Read aloud**.
 - **Where is it?:** type or say "checkout", "login" or "price", and ClearView highlights the match and scrolls to it. It understands synonyms (for example, "sign in" finds "Log in"). If nothing matches and an API key is set, it asks the AI.
 - **Colour blindness:** colours the person confuses are shifted (for red-green, greens become blue). Charts drawn in SVG are recoloured the same way, so they still match their legends. Photos and image files get a colour-correction filter (daltonization, based on Machado et al. 2009). Wherever colour alone carries meaning, a symbol is added: "In stock" becomes **✔ In stock**, "Payment failed" becomes **✖ Payment failed**, and price changes get **▲ / ▼**. Fields marked as errors get a dashed outline.
+- **Light sensitivity:** a soft, warm dark mode (beige on warm dark grey, never pure white on black). Pictures and videos are dimmed, blue light is reduced with a warm tint, and animations and autoplaying video stop. Coloured buttons become dark tiles with a bright edge instead of bright blocks, and ClearView's own panel and pages go dark too.
 - **See it colour blind:** a button in the panel shows the page the way a colour-blind person sees it, so others can see the problem and the fix.
 - **Enlarge pictures:** point at a picture, then press **Enlarge** to see it full screen with zoom.
 

@@ -79,6 +79,24 @@
     @keyframes cvpulse { 0%,100% { border-color: #ffb703; } 50% { border-color: #ffffff; } }
     .hl.pulse { animation: cvpulse 0.6s ease-in-out 4; }
 
+    /* Dark mode (dark themes, light sensitivity) */
+    .cv.dark { color: #e9dfcf; }
+    .cv.dark .panel, .cv.dark .alert { background: #1d1b18; border-color: #8a7f70; }
+    .cv.dark .btn, .cv.dark .close, .cv.dark .results button { background: #2a2723; border-color: #8a7f70; color: #e9dfcf; }
+    .cv.dark .btn:hover { background: #36322c; }
+    .cv.dark .btn.primary { background: #f2bd6b; border-color: #f2bd6b; color: #1d1b18; }
+    .cv.dark .btn[aria-pressed="true"] { background: #e9dfcf; color: #1d1b18; }
+    .cv.dark .field input, .cv.dark .field textarea { background: #2a2723; border-color: #8a7f70; color: #e9dfcf; }
+    .cv.dark .hint, .cv.dark .alert .where, .cv.dark .results .kind { color: #c9bfae; }
+    .cv.dark .msg { background: #2a2723; border-color: #f2bd6b; }
+    .cv.dark .msg.error { border-color: #ff8a80; }
+    .cv.dark .results button[aria-current="true"] { background: #5a4410; }
+    .cv.dark footer { border-top-color: #3a352e; }
+    .cv.dark .launcher { background: #2a2723; color: #f2bd6b; border-color: #8a7f70; }
+    .cv.dark .alert.error { border-color: #ff8a80; }
+    .cv.dark .alert.success { border-color: #9ccc65; }
+    .cv.dark .alert.info { border-color: #f2bd6b; }
+
     .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
       border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .zoom-btn[hidden] { display: none; }
@@ -301,8 +319,9 @@
     else openPanel();
   }
 
-  function setState({ label, siteOn, host: siteHost, showLauncher }) {
+  function setState({ label, siteOn, host: siteHost, showLauncher, dark }) {
     mount();
+    root.querySelector(".cv").classList.toggle("dark", Boolean(dark));
     els.status.textContent = label ? `Your setup: ${label}` : "No setup chosen yet. Open the ClearView button in your toolbar to pick one.";
     els.site.textContent = `On this site (${siteHost}): ${siteOn ? "ON" : "OFF"}`;
     els.site.setAttribute("aria-pressed", siteOn ? "true" : "false");

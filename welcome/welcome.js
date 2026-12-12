@@ -5,6 +5,7 @@
   async function render() {
     const { profile } = await chrome.storage.sync.get("profile");
     const p = CV.sanitizeProfile(profile);
+    document.body.classList.toggle("dark", CV.isDarkTheme(p));
     CV.renderPresetCards($("presets"), p, async (id, level) => {
       const next = CV.profileFromPreset(id, level, p);
       await chrome.storage.sync.set({ profile: next });

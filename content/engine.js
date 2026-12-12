@@ -188,11 +188,15 @@
       );
     }
 
-    if (p.recolorImages && C.CVD_MATRIX.correct[p.colorBlind]) {
-      // Photos and image files. Charts drawn as SVG are recoloured like text
-      // instead, so they keep matching their HTML legends.
-      out.push(`${B} :is(img, picture, video, canvas) { filter: url("#cv-correct") !important; }`);
+    // Photos and image files: colour correction and/or dimming. Charts drawn
+    // as SVG are recoloured like text instead, so they keep matching legends.
+    const imgFilters = [];
+    if (p.recolorImages && C.CVD_MATRIX.correct[p.colorBlind]) imgFilters.push('url("#cv-correct")');
+    if (p.dimImages > 0) imgFilters.push(`brightness(${(1 - p.dimImages).toFixed(2)})`);
+    if (imgFilters.length) {
+      out.push(`${B} :is(img, picture, video, canvas) { filter: ${imgFilters.join(" ")} !important; }`);
     }
+
 
     const t = CV.THEMES[p.theme];
     if (p.theme !== "original" && t) {
@@ -216,9 +220,14 @@
         `${TB} a[href], ${TB} a[href] *:not(svg, svg *) { color: var(--cv-link) !important; }`,
         `${TB} a[href]:visited { color: var(--cv-visited) !important; }`,
         // Coloured buttons become solid: dark fill, light text.
-        `${TB} [data-cv-invert][data-cv-invert] { background-color: var(--cv-fg) !important; background-image: none !important;` +
-          `color: var(--cv-bg) !important; border-color: var(--cv-fg) !important; }`,
-        `${TB} [data-cv-invert][data-cv-invert] *:not(svg *) { color: var(--cv-bg) !important; background-color: transparent !important; }`,
+        // On light themes: dark fill, light text. On dark themes a bright fill
+        // would be a glare spot, so it becomes a raised tile with a bright edge.
+        dark
+          ? `${TB} [data-cv-invert][data-cv-invert] { background-color: var(--cv-input-bg) !important; background-image: none !important;` +
+              `color: var(--cv-link) !important; border-color: var(--cv-link) !important; box-shadow: inset 0 0 0 2px var(--cv-link) !important; }`
+          : `${TB} [data-cv-invert][data-cv-invert] { background-color: var(--cv-fg) !important; background-image: none !important;` +
+              `color: var(--cv-bg) !important; border-color: var(--cv-fg) !important; }`,
+        `${TB} [data-cv-invert][data-cv-invert] *:not(svg *) { color: ${dark ? "var(--cv-link)" : "var(--cv-bg)"} !important; background-color: transparent !important; }`,
         `${TB} ::placeholder { color: var(--cv-fg) !important; opacity: 0.75 !important; }`,
         `${TB} mark { background-color: var(--cv-mark) !important; }`,
         `${T} ::selection { background: var(--cv-fg) !important; color: var(--cv-bg) !important; }`
@@ -406,6 +415,8 @@
         const p2 = p1 && p1.parentElement;
         const framed = [p1, p2].some((n) => n && visibleBorder(getComputedStyle(n)));
         if (!framed) marks.push("data-cv-outline");
+        // Dark themes: a white box inside the frame would glare.
+        else if (CV.isDarkTheme(profile)) marks.push("data-cv-field");
       }
       return marks;
     }
@@ -631,8 +642,11 @@
             else if (n.nodeType === 3 && n.parentElement) schedule(n.parentElement);
           }
         } else if (m.type === "attributes" && m.target.nodeType === 1) {
-          // Headers that turn sticky on scroll, colour changes from class swaps.
-          processChunk([m.target], profile, generation);
+          // Headers that turn sticky on scroll, colour changes from class or
+          // style swaps, sections (ads, menus) that were hidden and now show.
+          const t = m.target;
+          if (t.childElementCount && t.getElementsByTagName("*").length <= 300) schedule(t);
+          else processChunk([t], profile, generation);
         }
       }
     });
@@ -640,7 +654,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class"]
+      attributeFilter: ["class", "style"]
     });
     // Keep our marker on <html> if the site rewrites its attributes.
     htmlObserver = new MutationObserver(() => markHtml());
@@ -687,7 +701,20 @@
   function updateFilters() {
     const correct = profile && profile.recolorImages && C.CVD_MATRIX.correct[profile.colorBlind];
     const simulate = simType && C.CVD_MATRIX.simulate[simType];
-    if (!correct && !simulate) {
+    const warm = profile && profile.warmth > 0 && C.warmMatrix(profile.warmth);
+    // Whole-page filters (warm tint, colour-blind simulation) share one rule.
+    const pageFilters = [warm && 'url("#cv-warm")', simulate && 'url("#cv-simulate")'].filter(Boolean);
+    if (pageFilters.length) {
+      if (!simStyle) {
+        simStyle = document.createElement("style");
+        simStyle.id = "clearview-page-filter";
+      }
+      simStyle.textContent = `html { filter: ${pageFilters.join(" ")} !important; }`;
+      if (!simStyle.isConnected) (document.head || document.documentElement).appendChild(simStyle);
+    } else if (simStyle) {
+      simStyle.remove();
+    }
+    if (!correct && !simulate && !warm) {
       if (filtersSvg) filtersSvg.remove();
       return;
     }
@@ -701,7 +728,7 @@
       values
         ? `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`
         : "";
-    filtersSvg.innerHTML = filter("cv-correct", correct) + filter("cv-simulate", simulate);
+    filtersSvg.innerHTML = filter("cv-correct", correct) + filter("cv-simulate", simulate) + filter("cv-warm", warm);
     if (!filtersSvg.isConnected) document.documentElement.appendChild(filtersSvg);
   }
 
@@ -709,16 +736,6 @@
   function setSimulation(type) {
     simType = C.CVD_MATRIX.simulate[type] ? type : null;
     updateFilters();
-    if (!simType) {
-      if (simStyle) simStyle.remove();
-      return;
-    }
-    if (!simStyle) {
-      simStyle = document.createElement("style");
-      simStyle.id = "clearview-simulate";
-      simStyle.textContent = 'html { filter: url("#cv-simulate") !important; }';
-    }
-    if (!simStyle.isConnected) (document.head || document.documentElement).appendChild(simStyle);
   }
 
   // ClearView's own pages can't use tab zoom, so text there is raised directly.
