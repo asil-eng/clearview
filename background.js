@@ -8,7 +8,13 @@
 importScripts("shared/profile.js");
 const CV = self.ClearView;
 
-const DEFAULT_MODEL = "gpt-4o-mini";
+// gpt-6-luna with reasoning off is OpenAI's fastest current model and the
+// official replacement for gpt-4o-mini (which shuts down 14 Jan 2027).
+const DEFAULT_MODEL = "gpt-6-luna";
+// How much each model "thinks" before answering. Less thinking = faster.
+// ClearView's request is simple (a sentence -> a few settings).
+const REASONING = { "gpt-6-luna": "none", "gpt-6.2-sol": "low", "gpt-6.3-astra": "low" };
+const AI_TIMEOUT_MS = 30000;
 
 /* ---------------- Install ---------------- */
 
@@ -60,40 +66,87 @@ async function setZoom(msg, sender) {
 
 class UserError extends Error {}
 
+function effortFor(model) {
+  if (REASONING[model]) return REASONING[model];
+  if (/^(gpt-6|gpt-5|o\d)/.test(model)) return "low"; // other reasoning models
+  return null; // older models (gpt-4o, gpt-4.1) don't take the setting
+}
+
+/** Pulls a JSON object out of a reply, even if it came wrapped in text or ``` fences. */
+function readJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    const m = String(text || "").match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+    throw e;
+  }
+}
+
+let lastAiMs = 0;
+
 async function callOpenAI(messages) {
-  const { apiKey, model } = await chrome.storage.local.get(["apiKey", "model"]);
+  const { apiKey, model: saved } = await chrome.storage.local.get(["apiKey", "model"]);
   if (!apiKey) {
     const e = new UserError("Add your OpenAI API key in ClearView settings first.");
     e.code = "NO_KEY";
     throw e;
   }
-  let res;
-  try {
-    res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: model || DEFAULT_MODEL,
-        messages,
-        response_format: { type: "json_object" }
-      })
-    });
-  } catch (e) {
-    throw new UserError("Couldn't reach OpenAI. Check your internet connection.");
-  }
-  if (res.status === 401) throw new UserError("OpenAI did not accept your API key. Check it in ClearView settings.");
-  if (res.status === 429) throw new UserError("OpenAI says you are over your limit or out of credit.");
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
+  const model = !saved || saved === "gpt-4o-mini" ? DEFAULT_MODEL : saved;
+  const body = { model, messages, response_format: { type: "json_object" } };
+  const effort = effortFor(model);
+  if (effort) body.reasoning_effort = effort;
+
+  const started = Date.now();
+  let data = null;
+  // Up to 3 tries: if the model rejects a setting, drop it and ask again.
+  for (let attempt = 0; attempt < 3 && !data; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
+    let res;
+    try {
+      res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+    } catch (e) {
+      throw new UserError(
+        e.name === "AbortError"
+          ? `OpenAI took more than ${AI_TIMEOUT_MS / 1000} seconds. Try again, or pick a faster model in Settings.`
+          : "Couldn't reach OpenAI. Check your internet connection."
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.status === 401) throw new UserError("OpenAI did not accept your API key. Check it in ClearView settings.");
+    if (res.status === 429) throw new UserError("OpenAI says you are over your limit or out of credit.");
+    if (res.ok) {
+      data = await res.json();
+      break;
+    }
+    const text = await res.text().catch(() => "");
     let detail = "";
     try {
-      detail = JSON.parse(body).error.message;
+      detail = JSON.parse(text).error.message || "";
     } catch (e) {}
+    if (res.status === 400 && /reasoning/i.test(detail) && body.reasoning_effort) {
+      delete body.reasoning_effort;
+      continue;
+    }
+    if (res.status === 400 && /response_format|json/i.test(detail) && body.response_format) {
+      delete body.response_format;
+      continue;
+    }
+    if (res.status === 404 || /model/i.test(detail)) {
+      throw new UserError(`OpenAI doesn't offer the model "${model}" to your key. Pick another one in ClearView settings.`);
+    }
     throw new UserError(`OpenAI error ${res.status}${detail ? ": " + detail : ""}`);
   }
-  const data = await res.json();
+  lastAiMs = Date.now() - started;
   try {
-    return JSON.parse(data.choices[0].message.content);
+    return readJson(data.choices[0].message.content);
   } catch (e) {
     throw new UserError("The AI gave an answer ClearView could not read. Please try again.");
   }
@@ -182,7 +235,7 @@ async function aiRemodel({ request, page }) {
   next.label = base ? `${base} + your changes` : "Your custom setup";
   if (profile.source === "none") next.source = "custom";
   await chrome.storage.sync.set({ profile: next });
-  return { ok: true, message: out.message || "Done.", changes };
+  return { ok: true, message: `${out.message || "Done."} (${(lastAiMs / 1000).toFixed(1)} s)`, changes, ms: lastAiMs };
 }
 
 const FIND_SYSTEM = `You help a person with low vision find something on a web page.

@@ -34,9 +34,16 @@
         <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." aria-label="OpenAI API key">
         <button id="show-key" class="btn" type="button" aria-pressed="false">Show</button>
       </div>
-      <div class="row">
-        <label for="model"><strong>Model</strong></label>
-        <input id="model" type="text" spellcheck="false" placeholder="gpt-4o-mini">
+      <div class="ctl">
+        <label for="model-pick"><strong>AI model</strong></label>
+        <select id="model-pick">
+          <option value="gpt-6-luna">Fast: gpt-6-luna (recommended)</option>
+          <option value="gpt-6.2-sol">Smarter: gpt-6.2-sol (a little slower)</option>
+          <option value="gpt-6.3-astra">Most capable: gpt-6.3-astra (slowest)</option>
+          <option value="custom">Other model…</option>
+        </select>
+        <input id="model" type="text" spellcheck="false" placeholder="Model ID, e.g. gpt-6-luna" hidden>
+        <p class="note">ClearView only asks the AI to turn a sentence into a few settings, so the fast model is enough. Bigger models think longer before answering.</p>
       </div>
       <div class="row">
         <button id="save-key" class="btn primary" type="button">Save key</button>

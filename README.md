@@ -51,7 +51,7 @@ Open **Settings** and paste your OpenAI API key. The key:
 - is stored only in this browser (`chrome.storage.local`), never in the code or this repo;
 - is sent only to `api.openai.com`.
 
-The default model is `gpt-4o-mini`; you can change it in Settings. Set a small spending limit in your OpenAI account. Everything except "Tell us what you need" and the finder's fallback works without AI.
+The default model is `gpt-6-luna` with reasoning off, the fastest current OpenAI model and the official replacement for `gpt-4o-mini` (which shuts down 14 Jan 2027). In Settings you can pick `gpt-6.2-sol` or `gpt-6.3-astra` instead; they are smarter but slower. Each answer shows how long the AI took. Set a small spending limit in your OpenAI account. Everything except "Tell us what you need" and the finder's fallback works without AI.
 
 > Before sharing with real users, move the key to a small server so users never need one.
 

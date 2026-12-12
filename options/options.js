@@ -148,9 +148,31 @@
   async function loadKey() {
     const { apiKey, model } = await chrome.storage.local.get(["apiKey", "model"]);
     $("key").value = apiKey || "";
-    $("model").value = model || "";
+    const known = ["gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"];
+    const current = !model || model === "gpt-4o-mini" ? "gpt-6-luna" : model;
+    $("model-pick").value = known.includes(current) ? current : "custom";
+    $("model").value = known.includes(current) ? "" : current;
+    $("model").hidden = known.includes(current);
     if (apiKey) keyMsg("A key is saved.", "ok");
   }
+
+  $("model-pick").addEventListener("change", async () => {
+    const pick = $("model-pick").value;
+    $("model").hidden = pick !== "custom";
+    if (pick !== "custom") {
+      await chrome.storage.local.set({ model: pick });
+      keyMsg(`Model set to ${pick}.`, "ok");
+    } else {
+      $("model").focus();
+    }
+  });
+  $("model").addEventListener("change", async () => {
+    const v = $("model").value.trim();
+    if (v) {
+      await chrome.storage.local.set({ model: v });
+      keyMsg(`Model set to ${v}.`, "ok");
+    }
+  });
 
   $("show-key").addEventListener("click", () => {
     const show = $("key").type === "password";
@@ -161,7 +183,8 @@
 
   $("save-key").addEventListener("click", async () => {
     const apiKey = $("key").value.trim();
-    const model = $("model").value.trim();
+    const pick = $("model-pick").value;
+    const model = pick === "custom" ? $("model").value.trim() || "gpt-6-luna" : pick;
     if (!apiKey) return keyMsg("Paste a key first.", "error");
     await chrome.storage.local.set({ apiKey, model });
     keyMsg("Saved. Press Test key to check it works.", "ok");
