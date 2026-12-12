@@ -82,10 +82,11 @@
     .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
       border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .zoom-btn[hidden] { display: none; }
-    .viewer { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.92); display: flex; flex-direction: column; }
+    .viewer { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.96); display: flex; flex-direction: column; }
     .viewer[hidden] { display: none; }
     .viewer .bar { display: flex; gap: 10px; padding: 12px; justify-content: center; flex-wrap: wrap; }
-    .viewer .bar .btn { background: #fff; }
+    .viewer .bar .btn:not(.primary) { background: #fff; }
+    .viewer .bar .btn.primary { background: #ffd400; border-color: #fff; color: #000; }
     .viewer .stage { flex: 1; overflow: auto; display: grid; place-items: center; }
     .viewer img { max-width: none; image-rendering: auto; background: #fff; }
   `;
