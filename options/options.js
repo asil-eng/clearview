@@ -14,6 +14,8 @@
     { key: "focusColumn", label: "Line length / Focus view width", options: [[0, "Normal"], [60, "60 letters"], [50, "50 letters"], [42, "42 letters"], [35, "35 letters"]] },
     { key: "dimImages", label: "Dim pictures and videos", options: [[0, "No"], [0.15, "A little"], [0.3, "More"], [0.45, "A lot"]] },
     { key: "warmth", label: "Less blue light (warm tint)", options: [[0, "No"], [0.3, "A little"], [0.6, "More"], [0.9, "A lot"]] },
+    { key: "lensSide", label: "Side magnifier shows the words", options: [["above", "Above the pointer"], ["below", "Below the pointer"], ["left", "Left of the pointer"], ["right", "Right of the pointer"]] },
+    { key: "speechRate", label: "Reading-aloud speed", options: [[0.7, "Slow"], [0.85, "A bit slow"], [1, "Normal"], [1.2, "A bit fast"], [1.5, "Fast"]] },
     { key: "colorBlind", label: "Colour blindness", options: [["none", "None"], ["red-green", "Red-green: green-weak"], ["red-weak", "Red-green: red-weak"], ["blue-yellow", "Blue-yellow"], ["complete", "Little or no colour"]] },
     { key: "cvdStrength", label: "Colour correction strength", options: [[0.75, "Light (75%)"], [1, "Standard (100%)"], [1.5, "Medium (150%)"], [2, "Strong (200%)"], [2.5, "Stronger (250%)"], [3, "Strongest (300%)"]] }
   ];
@@ -33,6 +35,9 @@
     ["recolorText", "Fix confusing colours", "Shifts colours you can't tell apart (needs a colour blindness type above)."],
     ["recolorImages", "Colour-correct pictures and charts", "So red and green lines, bars and photos can be told apart."],
     ["colorCues", "Symbols where colour carries meaning", "Adds ✔ ✖ ▲ ▼ to things like \"In stock\", \"Error\" or \"+2.4%\"."],
+    ["lens", "Side magnifier", "Shows the words under the pointer, very large, beside the pointer instead of under it. Alt+Shift+L hides it for a moment."],
+    ["crosshair", "Crosshair pointer", "Long lines across the screen through the pointer, so you can find it with side vision."],
+    ["hoverSpeak", "Read on hover", "Rest the pointer on a sentence and it is read aloud."],
     ["offscreenAlerts", "Never miss a message", "Brings error messages and notifications that appear off screen to where you are looking."],
     ["speakAlerts", "Read messages aloud", "Speaks those messages automatically."],
     ["showLauncher", "Show the ClearView button on pages", "The round button in the corner. Alt+Shift+M also opens the panel."]

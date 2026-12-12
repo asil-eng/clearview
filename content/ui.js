@@ -125,6 +125,27 @@
     .reader.dark .reader-src { color: #c9bfae; }
     .reader.dark img { filter: brightness(0.85); }
 
+    /* Read aloud highlighting */
+    .reader-col .cv-reading { background: rgba(255, 212, 0, 0.18); outline: 3px solid #f2bd6b; outline-offset: 4px; border-radius: 4px; }
+    ::highlight(cv-word) { background-color: #ffd400; color: #000; }
+
+    /* One word at a time */
+    .rsvp { position: absolute; left: 50%; transform: translateX(-50%); width: min(900px, 94vw); background: #000; color: #ffe94d;
+      border: 4px solid #ffe94d; border-radius: 18px; padding: 24px; text-align: center; box-shadow: 0 10px 50px rgba(0,0,0,.6); }
+    .rsvp-above { top: 12%; } .rsvp-below { bottom: 8%; } .rsvp-left { top: 30%; left: 30%; } .rsvp-right { top: 30%; left: 70%; }
+    .rsvp-word { font-size: clamp(48px, 9vw, 120px); font-weight: 700; line-height: 1.2; min-height: 1.3em; font-family: "CV Atkinson", Verdana, sans-serif; }
+    .rsvp-bar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+    .rsvp .btn { background: #222; color: #ffe94d; border-color: #ffe94d; }
+    .rsvp .btn.primary { background: #ffe94d; color: #000; }
+    .rsvp-info { display: block; margin-top: 10px; font-size: 18px; color: #e8e0a0; }
+
+    /* Side magnifier and crosshair */
+    .lens { position: fixed; z-index: 2147483646; pointer-events: none; max-width: min(900px, 92vw); background: #000; color: #fff;
+      border: 4px solid #ffd400; border-radius: 14px; padding: 10px 18px; line-height: 1.3; font-weight: 700;
+      font-family: "CV Atkinson", Verdana, sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+    .lens mark { background: #ffd400; color: #000; padding: 0 6px; border-radius: 6px; }
+    .xh { position: fixed; z-index: 2147483645; pointer-events: none; background: #ffd400; box-shadow: 0 0 0 2px #000; }
+
     .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
       border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .zoom-btn[hidden] { display: none; }
@@ -197,6 +218,16 @@
     els.bigger = h("button", { class: "btn", type: "button", text: "A+ Bigger", onclick: () => CV.main.adjustFont(2) });
     els.site = h("button", { class: "btn", type: "button", "aria-pressed": "true", onclick: () => CV.main.toggleSite() });
     els.sim = h("button", { class: "btn", type: "button", onclick: cycleSimulation });
+    els.read = h("button", {
+      class: "btn",
+      type: "button",
+      text: "🔊 Read this page (Alt+Shift+S)",
+      onclick: () => {
+        closePanel();
+        CV.reader.open({ read: true });
+      }
+    });
+    els.lensSide = h("button", { class: "btn", type: "button", hidden: true, onclick: () => CV.main.cycleLensSide() });
     els.focus = h("button", {
       class: "btn",
       type: "button",
@@ -277,6 +308,8 @@
         h("div", { class: "row" }, [els.smaller, els.bigger]),
         h("div", { class: "row" }, [els.site]),
         h("div", { class: "row" }, [els.focus]),
+        h("div", { class: "row" }, [els.read]),
+        h("div", { class: "row" }, [els.lensSide]),
         h("div", { class: "row" }, [els.sim]),
         els.cvdRow,
         h("h2", { text: "Where is it?" }),
@@ -370,8 +403,11 @@
     else openPanel();
   }
 
-  function setState({ label, siteOn, host: siteHost, showLauncher, dark, cvd }) {
+  function setState({ label, siteOn, host: siteHost, showLauncher, dark, cvd, lensSide }) {
     mount();
+    els.lensSide.hidden = !lensSide;
+    const where = { above: "above", below: "below", left: "to the left of", right: "to the right of" }[lensSide];
+    if (lensSide) els.lensSide.textContent = `🔍 Magnifier: ${where} the pointer (tap to change)`;
     els.cvdRow.hidden = !cvd;
     if (cvd) {
       els.boostLabel.textContent = `🎨 Colour boost: ${Math.round(cvd.strength * 100)}%`;

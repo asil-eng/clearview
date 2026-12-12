@@ -16,7 +16,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
    | 🎨 Colour Blind (Green-weak / Red-weak / Blue-Yellow / No colour) | ✅ Built |
    | 🌙 Light Sensitivity (Mild / Strong) | ✅ Built |
    | 🎯 Tunnel Vision (Mild / Strong) | ✅ Built |
-   | ⭕ Central Vision Loss | Coming soon |
+   | ⭕ Central Vision Loss (Mild / Strong) | ✅ Built |
 
 3. **Tell us what you need (AI).** Type or say something like "the text is too small and the page is too bright". The AI turns it into settings, and ClearView's code checks the result: text never goes below 14px, and contrast protection stays on.
 
@@ -32,6 +32,8 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
 - **See it colour blind:** a button in the panel shows the page the way a colour-blind person sees it, so others can see the problem and the fix.
 - **📖 Focus view (Alt+Shift+R):** pulls the main text out of any article and shows it as one narrow column in the middle of the screen, without menus, sidebars or ads. You can make the text bigger or smaller and the column narrower or wider. It's built for tunnel vision but useful for everyone.
 - **Tunnel vision:** shorter lines, headers and banners that stop sticking to the screen edges, and a big pointer. Messages that pop up **on screen but away from where you're looking** (a toast in the corner, for example) are brought to the pointer and can be read aloud.
+- **Central vision loss (a blind spot in the middle):** a **side magnifier** shows the words under the pointer, very large, *above, below, left or right* of the pointer rather than under it. You choose the side, and it flips automatically near the screen edges. **Crosshair lines** through the pointer reach into side vision. You can **rest the pointer on a sentence to hear it**, and alerts are read aloud.
+- **🔊 Read aloud (Alt+Shift+S):** opens Focus view and reads the page paragraph by paragraph, highlighting each word when the voice supports it. It has pause and speed controls, and you can click a paragraph to jump there. **👁 One word at a time** shows words one by one, very large, where you see best.
 - **Enlarge pictures:** point at a picture, then press **Enlarge** to see it full screen with zoom.
 
 The panel opens from the round button on every page or with **Alt+Shift+M**.
@@ -62,6 +64,8 @@ The default model is `gpt-4o-mini`; you can change it in Settings. Set a small s
 | Alt+Shift+F | Where is it? |
 | Alt+Shift+C | Turn ClearView on or off for this site |
 | Alt+Shift+R | Focus view on or off |
+| Alt+Shift+S | Read this page aloud / stop |
+| Alt+Shift+L | Hide the side magnifier for a moment |
 
 ## Testing with the demo page
 

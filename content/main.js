@@ -22,9 +22,13 @@
     if (on) {
       CV.alerts.start(profile);
       CV.magnifier.start(profile);
+      CV.lens.start(profile);
+      CV.speech.setRate(profile.speechRate || 1);
     } else {
       CV.alerts.stop();
       CV.magnifier.stop();
+      CV.lens.stop();
+      CV.speech.stop();
     }
     const showUi = profile.enabled;
     const mountUi = () => {
@@ -35,6 +39,7 @@
         host: site,
         showLauncher: profile.showLauncher,
         dark: CV.isDarkTheme(profile),
+        lensSide: profile.lens ? profile.lensSide : "",
         cvd:
           profile.recolorImages && (profile.colorBlind === "red-green" || profile.colorBlind === "red-weak")
             ? { type: profile.colorBlind, strength: profile.cvdStrength }
@@ -71,6 +76,11 @@
     },
     adjustCvd(delta) {
       saveProfile(Object.assign({}, profile, { cvdStrength: Math.max(0.5, Math.min(3, (profile.cvdStrength || 1.5) + delta)) }));
+    },
+    cycleLensSide() {
+      const sides = ["above", "right", "below", "left"];
+      const next = sides[(sides.indexOf(profile.lensSide) + 1) % sides.length];
+      saveProfile(Object.assign({}, profile, { lensSide: next }));
     },
     toggleCvdType() {
       const type = profile.colorBlind === "red-weak" ? "red-green" : "red-weak";

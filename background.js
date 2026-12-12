@@ -122,6 +122,11 @@ const REMODEL_KEYS = {
   offscreenAlerts: "boolean: bring error messages and notifications that appear off-screen to where the user is looking",
   alertMode: "'offscreen' (only messages off the screen), 'outside-view' (also messages on screen but far from the pointer: for tunnel vision) or 'all' (every new message)",
   viewRadius: "integer 120-800: px around the pointer the user can see (outside-view mode). Smaller = narrower vision",
+  lens: "boolean: side magnifier showing the words under the pointer, large, beside the pointer (for a blind spot in the middle)",
+  lensSide: "'above', 'below', 'left' or 'right': where the side magnifier appears relative to the pointer",
+  crosshair: "boolean: long lines across the screen through the pointer so it can be found with side vision",
+  hoverSpeak: "boolean: read the sentence under the pointer aloud when it rests there",
+  speechRate: "number 0.5-2: reading-aloud speed (1 normal)",
   focusColumn: "integer 30-90: line length in letters for short lines and Focus view (smaller = narrower column)",
   speakAlerts: "boolean: read those alerts aloud automatically",
   showLauncher: "boolean: show the round ClearView button on pages",
@@ -145,6 +150,8 @@ Rules:
 - "Too bright", "hurts my eyes", "glare", "migraine" usually means theme "warm-dark", dimImages about 0.2, warmth about 0.4 and reduceMotion. "Can't see the text" means bigger text and stronger contrast.
 - Never make text smaller than 14px or remove contrast protection.
 - "I only see straight ahead", "tunnel vision", "glaucoma" means maxLineWidth on, focusColumn about 45, unpinSticky, alertMode "outside-view", viewRadius about 300, bigCursor.
+- "Blind spot in the middle", "macular degeneration", "the word I look at disappears" means very large text (fontSize 28+), lens on, crosshair on, speakAlerts on.
+- "Read it to me" means hoverSpeak on and speakAlerts on (and mention Alt+Shift+S reads the whole page).
 - "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on. "Still can't see it" means raise cvdStrength by 0.5.
 - If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;
 

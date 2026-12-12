@@ -36,6 +36,8 @@
         "content/alerts.js",
         "content/finder.js",
         "content/magnifier.js",
+        "content/speech.js",
+        "content/lens.js",
         "content/reader.js",
         "content/main.js"
       ]

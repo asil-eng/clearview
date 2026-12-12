@@ -50,6 +50,13 @@
     viewRadius: 0, // px around the pointer counted as "in view" (outside-view mode)
     speakAlerts: false,
 
+    // Central vision loss
+    lens: false, // side magnifier next to the pointer
+    lensSide: "above", // above | below | left | right
+    crosshair: false, // long lines through the pointer
+    hoverSpeak: false, // rest the pointer on a sentence to hear it
+    speechRate: 1, // 0.5-2 for Read aloud
+
     // Panel
     showLauncher: true,
 
@@ -111,6 +118,7 @@
     source: ["none", "preset", "test", "custom"],
     theme: Object.keys(THEMES),
     alertMode: ["offscreen", "outside-view", "all"],
+    lensSide: ["above", "below", "left", "right"],
     colorBlind: ["none", "red-green", "red-weak", "blue-yellow", "complete"]
   };
 
@@ -123,7 +131,8 @@
     warmth: [0, 0, 0, 1],
     cvdStrength: [1.5, 0, 0.5, 3],
     focusColumn: [0, 0, 30, 90],
-    viewRadius: [0, 0, 120, 800]
+    viewRadius: [0, 0, 120, 800],
+    speechRate: [1, 0, 0.5, 2]
   };
 
   const CONDITIONS = [
@@ -209,6 +218,9 @@
         p.offscreenAlerts ||
         p.colorCues ||
         p.dimImages > 0 ||
+        p.lens ||
+        p.crosshair ||
+        p.hoverSpeak ||
         p.warmth > 0 ||
         (p.colorBlind !== "none" && p.colorBlind !== "complete" && (p.recolorText || p.recolorImages)))
     );

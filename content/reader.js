@@ -15,6 +15,9 @@
 
   let overlay = null;
   let lastFocus = null;
+  let column = null;
+  let readBtn = null;
+  let rsvp = null;
 
   /** Finds the element that holds the page's main text. */
   function findMain() {
@@ -67,7 +70,8 @@
     return clone;
   }
 
-  function open() {
+  /** Opens Focus view. With { read: true } it starts reading aloud straight away. */
+  function open(opts) {
     const profile = CV.main && CV.main.profile ? CV.main.profile() : CV.sanitizeProfile({});
     const { el, chars } = findMain();
     const h = CV.ui.h;
@@ -81,13 +85,20 @@
     overlay.textContent = "";
     overlay.classList.toggle("dark", CV.isDarkTheme(profile));
     const width = profile.focusColumn || 60;
-    const size = Math.max(20, profile.fontSize || 20);
-    const column = h("article", { class: "reader-col" });
+    // The page may already be zoomed, and this view is zoomed with it.
+    const size = Math.round(Math.max(20, profile.fontSize || 20) / CV.zoomFor(profile));
+    column = h("article", { class: "reader-col" });
     column.style.maxWidth = `${width}ch`;
     column.style.fontSize = `${size}px`;
 
     const closeBtn = h("button", { class: "btn primary reader-close", type: "button", text: "✕ Close Focus view", onclick: close });
+    readBtn = h("button", { class: "btn", type: "button", text: "🔊 Read aloud", onclick: toggleRead });
     const bar = h("div", { class: "reader-bar" }, [
+      readBtn,
+      h("button", { class: "btn", type: "button", text: "⏯", "aria-label": "Pause or resume reading", onclick: () => CV.speech.togglePause() }),
+      h("button", { class: "btn", type: "button", text: "🐢", "aria-label": "Read slower", onclick: () => CV.speech.setRate(CV.speech.rate - 0.15) }),
+      h("button", { class: "btn", type: "button", text: "🐇", "aria-label": "Read faster", onclick: () => CV.speech.setRate(CV.speech.rate + 0.15) }),
+      h("button", { class: "btn", type: "button", text: "👁 One word at a time", onclick: () => startRsvp(profile) }),
       h("button", { class: "btn", type: "button", text: "A−", "aria-label": "Smaller text", onclick: () => resize(column, -2) }),
       h("button", { class: "btn", type: "button", text: "A+", "aria-label": "Bigger text", onclick: () => resize(column, 2) }),
       h("button", { class: "btn", type: "button", text: "◀ Narrower", onclick: () => rewidth(column, -6) }),
@@ -110,10 +121,92 @@
       column.append(h("p", { class: "reader-src", text: `From ${location.hostname}` }));
     }
     overlay.append(bar, h("div", { class: "reader-scroll" }, [column]));
+    // Click a paragraph while reading to jump there.
+    column.addEventListener("click", (e) => {
+      if (CV.speech.active && !e.target.closest("a")) CV.speech.start(column, e.target);
+    });
     lastFocus = document.activeElement;
     overlay.hidden = false;
     document.documentElement.style.setProperty("overflow", "hidden", "important");
     closeBtn.focus();
+    if (opts && opts.read && chars >= 400) CV.speech.start(column);
+  }
+
+  function toggleRead() {
+    if (CV.speech.active) CV.speech.stop();
+    else if (column) CV.speech.start(column);
+  }
+
+  /* ---- One word at a time (shown where the user sees best) ---- */
+
+  function startRsvp(profile) {
+    if (!column) return;
+    CV.speech.stop();
+    const words = column.innerText.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    const h = CV.ui.h;
+    let i = 0;
+    let wpm = profile.fontSize >= 30 ? 140 : 180;
+    let timer = 0;
+    let playing = true;
+    const word = h("div", { class: "rsvp-word", "aria-live": "off" });
+    const info = h("span", { class: "rsvp-info" });
+    const playBtn = h("button", { class: "btn", type: "button", text: "⏸ Pause" });
+    const show = () => {
+      word.textContent = words[i] || "";
+      info.textContent = `${wpm} words a minute · ${i + 1} / ${words.length}`;
+    };
+    const tick = () => {
+      show();
+      if (!playing) return;
+      const w = words[i] || "";
+      // Longer pause at the end of a sentence or clause.
+      const delay = (60000 / wpm) * (/[.!?]$/.test(w) ? 2.2 : /[,;:]$/.test(w) ? 1.5 : 1) * (w.length > 9 ? 1.3 : 1);
+      i++;
+      if (i >= words.length) {
+        playing = false;
+        playBtn.textContent = "▶ Start again";
+        return;
+      }
+      timer = setTimeout(tick, delay);
+    };
+    const stopRsvp = () => {
+      clearTimeout(timer);
+      if (rsvp) rsvp.remove();
+      rsvp = null;
+    };
+    playBtn.addEventListener("click", () => {
+      if (i >= words.length) i = 0;
+      playing = !playing;
+      playBtn.textContent = playing ? "⏸ Pause" : "▶ Play";
+      clearTimeout(timer);
+      if (playing) tick();
+    });
+    if (rsvp) rsvp.remove();
+    rsvp = h("div", { class: `rsvp rsvp-${profile.lensSide || "above"}`, role: "dialog", "aria-label": "One word at a time" }, [
+      word,
+      h("div", { class: "rsvp-bar" }, [
+        h("button", { class: "btn", type: "button", text: "⏮ Back", onclick: () => { i = Math.max(0, i - 10); show(); } }),
+        playBtn,
+        h("button", { class: "btn", type: "button", text: "Slower", onclick: () => { wpm = Math.max(60, wpm - 20); show(); } }),
+        h("button", { class: "btn", type: "button", text: "Faster", onclick: () => { wpm = Math.min(500, wpm + 20); show(); } }),
+        h("button", { class: "btn primary", type: "button", text: "✕ Close", onclick: stopRsvp })
+      ]),
+      info
+    ]);
+    rsvp.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        stopRsvp();
+      }
+      if (e.key === " ") {
+        e.preventDefault();
+        playBtn.click();
+      }
+    });
+    overlay.append(rsvp);
+    playBtn.focus();
+    tick();
   }
 
   function resize(column, d) {
@@ -128,6 +221,9 @@
 
   function close() {
     if (!overlay || overlay.hidden) return;
+    CV.speech.stop();
+    if (rsvp) rsvp.remove();
+    rsvp = null;
     overlay.hidden = true;
     document.documentElement.style.removeProperty("overflow");
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -138,17 +234,26 @@
     else open();
   }
 
-  // Alt+Shift+R anywhere on the page.
+  // Alt+Shift+R: Focus view. Alt+Shift+S: read this page aloud.
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.altKey && e.shiftKey && (e.code === "KeyR" || e.key === "R")) {
+      if (!e.altKey || !e.shiftKey) return;
+      if (e.code === "KeyR" || e.key === "R") {
         e.preventDefault();
         toggle();
+      } else if (e.code === "KeyS" || e.key === "S") {
+        e.preventDefault();
+        if (CV.speech.active) CV.speech.stop();
+        else open({ read: true });
       }
     },
     true
   );
+
+  CV.speech.onChange(({ active }) => {
+    if (readBtn) readBtn.textContent = active ? "⏹ Stop reading" : "🔊 Read aloud";
+  });
 
   CV.reader = { open, close, toggle };
 })();

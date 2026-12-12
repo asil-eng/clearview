@@ -234,7 +234,71 @@
       name: "Central Vision Loss",
       emoji: "⭕",
       who: "Macular degeneration, a blind spot in the middle",
-      built: false
+      built: true,
+      defaultLevel: "mild",
+      levels: {
+        mild: {
+          name: "Mild",
+          about: "Large clear text, a magnifier that shows the words under your pointer above it (not under it, where the blind spot is), crosshair lines to find the pointer, and messages read aloud. 🔊 Read this page: Alt+Shift+S.",
+          settings: {
+            fontSize: 28,
+            lineHeight: 1.6,
+            letterSpacing: 0.04,
+            wordSpacing: 0.1,
+            readableFont: true,
+            theme: "light",
+            contrastTarget: 7,
+            underlineLinks: true,
+            focusRing: true,
+            bigTargets: true,
+            bigCursor: true,
+            hideClutter: true,
+            unpinSticky: true,
+            reduceMotion: true,
+            enlargeImages: true,
+            offscreenAlerts: true,
+            alertMode: "all",
+            speakAlerts: true,
+            lens: true,
+            lensSide: "above",
+            crosshair: true,
+            hoverSpeak: false,
+            focusColumn: 40,
+            speechRate: 1
+          }
+        },
+        strong: {
+          name: "Strong",
+          about: "Very large bold text, yellow on black, the side magnifier and crosshair, and rest your pointer on any sentence to hear it. Read aloud and one-word-at-a-time reading in Focus view.",
+          settings: {
+            fontSize: 36,
+            lineHeight: 1.5,
+            letterSpacing: 0.04,
+            wordSpacing: 0.1,
+            readableFont: true,
+            boldText: true,
+            theme: "yellow-black",
+            contrastTarget: 7,
+            underlineLinks: true,
+            focusRing: true,
+            bigTargets: true,
+            bigCursor: true,
+            hideClutter: true,
+            unpinSticky: true,
+            reduceMotion: true,
+            enlargeImages: true,
+            offscreenAlerts: true,
+            alertMode: "all",
+            speakAlerts: true,
+            lens: true,
+            lensSide: "above",
+            crosshair: true,
+            hoverSpeak: true,
+            focusColumn: 32,
+            speechRate: 0.9
+          }
+        }
+      }
     }
   ];
 
