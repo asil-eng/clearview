@@ -334,6 +334,9 @@
       speakAlerts: false,
       showLauncher: state.previous.showLauncher,
       colorBlind: (state.colour && state.colour.type) || "none",
+      recolorText: Boolean(state.colour && /^(red-green|blue-yellow)$/.test(state.colour.type)),
+      recolorImages: Boolean(state.colour && /^(red-green|blue-yellow)$/.test(state.colour.type)),
+      colorCues: Boolean(state.colour && state.colour.type !== "none"),
       conditions: cond
     });
   }
@@ -377,7 +380,7 @@
       : state.colour.type === "none"
         ? "Colour check: no colour problems found."
         : `Colour check: possible ${state.colour.type === "complete" ? "difficulty with most colours" : state.colour.type + " colour blindness"}. ` +
-          "The Colour Blind setup (coming soon) will use this.";
+          "ClearView will also fix colours and add ✔ ✖ symbols where colour carries meaning.";
     const items = [
       state.sizeMaxFailed
         ? "Text size: even the largest test text was hard to read. Websites will use the largest size. A screen magnifier may help too."

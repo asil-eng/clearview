@@ -9,7 +9,8 @@
     { key: "lineHeight", label: "Space between lines", options: [[0, "Website default"], [1.4, "A little"], [1.6, "More"], [1.8, "Lots"], [2.1, "Very large"]] },
     { key: "letterSpacing", label: "Space between letters", options: [[0, "Website default"], [0.02, "A little"], [0.05, "More"], [0.08, "Lots"], [0.12, "Very large"]] },
     { key: "wordSpacing", label: "Space between words", options: [[0, "Website default"], [0.06, "A little"], [0.12, "More"], [0.2, "Lots"], [0.3, "Very large"]] },
-    { key: "alertMode", label: "Message alerts", options: [["offscreen", "Only when off screen"], ["all", "Every new message"]] }
+    { key: "alertMode", label: "Message alerts", options: [["offscreen", "Only when off screen"], ["all", "Every new message"]] },
+    { key: "colorBlind", label: "Colour blindness", options: [["none", "None"], ["red-green", "Red-green"], ["blue-yellow", "Blue-yellow"], ["complete", "Little or no colour"]] }
   ];
 
   const CHECKS = [
@@ -24,6 +25,9 @@
     ["unpinSticky", "Stop sticky headers", "Headers and banners stop covering the screen while you scroll."],
     ["reduceMotion", "Stop animations", "Also pauses video that starts by itself."],
     ["enlargeImages", "Enlarge pictures", "Shows an Enlarge button when you point at a picture."],
+    ["recolorText", "Fix confusing colours", "Shifts colours you can't tell apart (needs a colour blindness type above)."],
+    ["recolorImages", "Colour-correct pictures and charts", "So red and green lines, bars and photos can be told apart."],
+    ["colorCues", "Symbols where colour carries meaning", "Adds ✔ ✖ ▲ ▼ to things like \"In stock\", \"Error\" or \"+2.4%\"."],
     ["offscreenAlerts", "Never miss a message", "Brings error messages and notifications that appear off screen to where you are looking."],
     ["speakAlerts", "Read messages aloud", "Speaks those messages automatically."],
     ["showLauncher", "Show the ClearView button on pages", "The round button in the corner. Alt+Shift+M also opens the panel."]
@@ -39,6 +43,10 @@
           ? profile.label
           : `${profile.label} (adjusted)`;
     const visualOnly = Object.keys(changes).every((k) => k === "showLauncher" || k === "speakAlerts" || k === "alertMode");
+    if (changes.colorBlind && changes.colorBlind !== "none" && !profile.recolorText && !profile.colorCues) {
+      // Picking a type turns the colour fixes on.
+      Object.assign(changes, { recolorText: changes.colorBlind !== "complete", recolorImages: changes.colorBlind !== "complete", colorCues: true });
+    }
     const next = Object.assign({}, profile, changes);
     if (!visualOnly) {
       next.label = label;

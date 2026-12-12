@@ -120,7 +120,11 @@ const REMODEL_KEYS = {
   offscreenAlerts: "boolean: bring error messages and notifications that appear off-screen to where the user is looking",
   alertMode: "'offscreen' (only alert for messages out of view) or 'all' (alert for every new message)",
   speakAlerts: "boolean: read those alerts aloud automatically",
-  showLauncher: "boolean: show the round ClearView button on pages"
+  showLauncher: "boolean: show the round ClearView button on pages",
+  colorBlind: "'none', 'red-green' (most common: reds and greens look alike), 'blue-yellow', or 'complete' (little or no colour)",
+  recolorText: "boolean: shift colours the user can't tell apart in text, buttons and borders (needs colorBlind red-green or blue-yellow)",
+  recolorImages: "boolean: colour-correct pictures and charts (needs colorBlind red-green or blue-yellow)",
+  colorCues: "boolean: add ✔ ✖ ▲ ▼ symbols wherever colour alone carries meaning"
 };
 
 const REMODEL_SYSTEM = `You are ClearView's accessibility designer. ClearView redesigns websites for people with low vision or colour blindness.
@@ -135,7 +139,8 @@ Rules:
 - "message" is one or two short, friendly sentences in plain words telling the user what you changed. Do not mention setting names.
 - "Too bright", "hurts my eyes", "glare" usually means theme "dark". "Can't see the text" means bigger text and stronger contrast.
 - Never make text smaller than 14px or remove contrast protection.
-- If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do yet (for example colour-blind colour correction, which is coming soon), return {"changes": {} } and explain kindly in "message".`;
+- "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on.
+- If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;
 
 async function aiRemodel({ request, page }) {
   const { profile: stored } = await chrome.storage.sync.get("profile");

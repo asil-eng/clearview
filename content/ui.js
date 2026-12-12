@@ -150,6 +150,8 @@
     els.smaller = h("button", { class: "btn", type: "button", text: "A− Smaller", onclick: () => CV.main.adjustFont(-2) });
     els.bigger = h("button", { class: "btn", type: "button", text: "A+ Bigger", onclick: () => CV.main.adjustFont(2) });
     els.site = h("button", { class: "btn", type: "button", "aria-pressed": "true", onclick: () => CV.main.toggleSite() });
+    els.sim = h("button", { class: "btn", type: "button", onclick: cycleSimulation });
+    updateSimLabel();
 
     // Where is it?
     els.findInput = h("input", {
@@ -208,6 +210,7 @@
         els.status,
         h("div", { class: "row" }, [els.smaller, els.bigger]),
         h("div", { class: "row" }, [els.site]),
+        h("div", { class: "row" }, [els.sim]),
         h("h2", { text: "Where is it?" }),
         findForm,
         els.findMsg,
@@ -230,6 +233,26 @@
       if (e.key === "Escape") closePanel();
     });
     return panel;
+  }
+
+  const SIMS = [
+    [null, "Off"],
+    ["red-green", "Red-green"],
+    ["blue-yellow", "Blue-yellow"],
+    ["complete", "No colour"]
+  ];
+
+  function updateSimLabel() {
+    const current = SIMS.find(([t]) => t === (CV.engine && CV.engine.simulation)) || SIMS[0];
+    els.sim.textContent = `👁 See it colour blind: ${current[1]}`;
+    els.sim.setAttribute("aria-pressed", current[0] ? "true" : "false");
+    els.sim.title = "Shows this page the way a colour-blind person sees it";
+  }
+
+  function cycleSimulation() {
+    const i = SIMS.findIndex(([t]) => t === CV.engine.simulation);
+    CV.engine.setSimulation(SIMS[(i + 1) % SIMS.length][0]);
+    updateSimLabel();
   }
 
   function showMsg(el, text, isError) {

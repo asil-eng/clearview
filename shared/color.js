@@ -112,5 +112,71 @@
     return { r: v, g: v, b: v, a: 1 };
   }
 
-  CV.color = { parse, luminance, contrast, over, mix, fixContrast, toCss, greyForContrast, BLACK, WHITE };
+  function toHsl(c) {
+    const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s, l };
+  }
+
+  function fromHsl({ h, s, l }, a) {
+    const k = (n) => (n + h / 30) % 12;
+    const f = (n) => l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return { r: Math.round(f(0) * 255), g: Math.round(f(8) * 255), b: Math.round(f(4) * 255), a: a === undefined ? 1 : a };
+  }
+
+  /**
+   * Shifts colours a colour-blind person confuses onto ones they can tell apart.
+   *  red-green:   greens become blue (red stays warm), so "good" vs "bad" differ.
+   *  blue-yellow: yellows become orange-red, blues get darker than greens.
+   * Greys and pale tints are left alone. Calling it twice changes nothing more.
+   */
+  function remapForCvd(c, type) {
+    if (!c || (type !== "red-green" && type !== "blue-yellow")) return c;
+    const hsl = toHsl(c);
+    if (hsl.s < 0.25 || hsl.l < 0.08 || hsl.l > 0.94) return c;
+    if (type === "red-green" && hsl.h >= 75 && hsl.h <= 170) {
+      return fromHsl({ h: 212, s: Math.max(hsl.s, 0.55), l: Math.min(hsl.l, 0.62) }, c.a);
+    }
+    if (type === "blue-yellow") {
+      if (hsl.h >= 40 && hsl.h <= 75) return fromHsl({ h: 14, s: Math.max(hsl.s, 0.6), l: Math.min(hsl.l, 0.55) }, c.a);
+      if (hsl.h >= 195 && hsl.h <= 260) return fromHsl({ h: hsl.h, s: hsl.s, l: Math.min(hsl.l, 0.35) }, c.a);
+    }
+    return c;
+  }
+
+  /** Is this a clearly red or clearly green colour? Returns "red", "green" or "". */
+  function signalHue(c) {
+    if (!c || c.a < 0.5) return "";
+    const { h, s, l } = toHsl(c);
+    if (s < 0.35 || l < 0.15 || l > 0.85) return "";
+    if (h <= 15 || h >= 345) return "red";
+    if (h >= 85 && h <= 160) return "green";
+    return "";
+  }
+
+  /*
+   * SVG feColorMatrix values (Machado et al. 2009 simulation, severity 1.0;
+   * correction = daltonization: I + shift * (I - simulation)).
+   */
+  const CVD_MATRIX = {
+    simulate: {
+      "red-green": "0.3673 0.8606 -0.2280 0 0  0.2801 0.6725 0.0474 0 0  -0.0118 0.0429 0.9689 0 0  0 0 0 1 0",
+      "blue-yellow": "1.2555 -0.0767 -0.1788 0 0  -0.0784 0.9308 0.1476 0 0  0.0047 0.6914 0.3039 0 0  0 0 0 1 0",
+      complete: "0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"
+    },
+    correct: {
+      "red-green": "1 0 0 0 0  0.1628 0.7250 0.1122 0 0  0.4547 -0.6454 1.1907 0 0  0 0 0 1 0",
+      "blue-yellow": "0.7412 -0.4072 0.6660 0 0  0.0751 0.5852 0.3397 0 0  0 0 1 0 0  0 0 0 1 0"
+    }
+  };
+
+  CV.color = {
+    parse, luminance, contrast, over, mix, fixContrast, toCss, greyForContrast, toHsl, fromHsl,
+    remapForCvd, signalHue, CVD_MATRIX, BLACK, WHITE
+  };
 })(typeof globalThis !== "undefined" ? globalThis : self);

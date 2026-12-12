@@ -47,8 +47,12 @@
     // Panel
     showLauncher: true,
 
-    // Stored for presets that are not built yet
+    // Colour blindness
     colorBlind: "none", // none | red-green | blue-yellow | complete
+    recolorText: false, // shift confusable colours in text, buttons, borders
+    recolorImages: false, // colour-correction filter on pictures and charts
+    colorCues: false, // add ✔ ✖ ▲ ▼ where colour alone carries meaning
+
     conditions: [] // self-reported, e.g. ["glaucoma", "glare"]
   });
 
@@ -179,7 +183,9 @@
         p.unpinSticky ||
         p.reduceMotion ||
         p.enlargeImages ||
-        p.offscreenAlerts)
+        p.offscreenAlerts ||
+        p.colorCues ||
+        (p.colorBlind !== "none" && (p.recolorText || p.recolorImages)))
     );
   }
 

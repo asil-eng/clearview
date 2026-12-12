@@ -28,11 +28,18 @@
   const SMALL = new Set(["small", "sub", "sup"]);
   const ICON_FONT = /icon|awesome|material|glyph|symbol|dashicons|fontello|icomoon|octicon|ionicons|feather/i;
   const CHUNK = 1500;
-  const MARKS = ["data-cv-icon", "data-cv-bgtext", "data-cv-bg", "data-cv-field", "data-cv-border", "data-cv-outline", "data-cv-invert"];
-  const THEME_MARKS = MARKS.slice(2);
+  const THEME_MARKS = ["data-cv-bg", "data-cv-field", "data-cv-border", "data-cv-outline", "data-cv-invert"];
+  const MARKS = ["data-cv-icon", "data-cv-bgtext", "data-cv-cue", "data-cv-cue-field", ...THEME_MARKS];
+  const BAD_WORDS =
+    /\b(out of stock|sold out|unavailable|not available|error|invalid|incorrect|failed|failure|declined|rejected|denied|required|expired|wrong|offline|closed|cancell?ed|overdue|missing|loss|delayed|no)\b/i;
+  const GOOD_WORDS =
+    /\b(in stock|available|success(ful)?|completed?|confirmed|verified|online|open( now)?|delivered|paid|active|approved|passed|saved|on time|yes|done|valid|correct)\b/i;
+  const CHANGE = /^[+\-−–]\s?[\d.,]+\s?%?$|^[\d.,]+\s?%$/;
   const FIELD_SKIP = /^(submit|button|reset|checkbox|radio|range|color|file|image|hidden)$/i;
 
   const isExtensionPage = location.protocol === "chrome-extension:";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SVG_SHAPES = new Set(["rect", "path", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "stop"]);
 
   let profile = null;
   let cssText = "";
@@ -168,6 +175,25 @@
       );
     }
 
+    if (p.colorCues) {
+      // Meaning that was carried by colour alone gets a symbol too.
+      out.push(
+        `${B} [data-cv-cue]::before { font-weight: 700 !important; margin-inline-end: 0.3em !important;` +
+          `text-decoration: none !important; display: inline !important; font-family: inherit !important; }`,
+        `${B} [data-cv-cue="good"]::before { content: "\\2714\\FE0E" !important; }`,
+        `${B} [data-cv-cue="bad"]::before { content: "\\2716\\FE0E" !important; }`,
+        `${B} [data-cv-cue="up"]::before { content: "\\25B2\\FE0E" !important; }`,
+        `${B} [data-cv-cue="down"]::before { content: "\\25BC\\FE0E" !important; }`,
+        `${B} :is([aria-invalid="true"], [data-cv-cue-field]) { outline: 3px dashed currentColor !important; outline-offset: 2px !important; }`
+      );
+    }
+
+    if (p.recolorImages && C.CVD_MATRIX.correct[p.colorBlind]) {
+      // Photos and image files. Charts drawn as SVG are recoloured like text
+      // instead, so they keep matching their HTML legends.
+      out.push(`${B} :is(img, picture, video, canvas) { filter: url("#cv-correct") !important; }`);
+    }
+
     const t = CV.THEMES[p.theme];
     if (p.theme !== "original" && t) {
       const T = `${H}[data-cv-theme]`;
@@ -278,6 +304,27 @@
     return base;
   }
 
+  let bgRemap = null;
+
+  function ownText(el) {
+    let t = "";
+    for (let n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) t += n.nodeValue;
+    return t.replace(/\s+/g, " ").trim();
+  }
+
+  /** Which symbol, if any, a red or green piece of text should get. */
+  function cueFor(text, hue) {
+    if (!text || text.length > 40 || /^[\u2714\u2716\u2713\u2717\u25B2\u25BC\u26A0\u2705\u274C]/.test(text)) return "";
+    if (CHANGE.test(text)) {
+      if (/^[\-−–]/.test(text)) return "down";
+      if (/^\+/.test(text)) return "up";
+      return hue === "green" ? "up" : "down";
+    }
+    if (BAD_WORDS.test(text) && !/\bin stock\b/i.test(text)) return "bad";
+    if (GOOD_WORDS.test(text)) return "good";
+    return "";
+  }
+
   /** Effective background colour behind `el`, or null when there is an image. */
   function backgroundOf(el, cache) {
     const chain = [];
@@ -294,7 +341,8 @@
     for (let i = chain.length - 1; i >= 0; i--) {
       const n = chain[i];
       const cs = getComputedStyle(n);
-      const bg = C.parse(cs.backgroundColor);
+      let bg = C.parse(cs.backgroundColor);
+      if (bg && bgRemap) bg = C.remapForCvd(bg, bgRemap);
       if (bg && bg.a >= 0.99) base = { r: bg.r, g: bg.g, b: bg.b, a: 1 };
       else if (bg && bg.a > 0 && base) base = C.over(bg, base);
       if (cs.backgroundImage && cs.backgroundImage !== "none") base = null;
@@ -378,11 +426,29 @@
     if (gen !== generation) return;
     const vh = window.innerHeight || 800;
     const bgCache = new Map();
+    bgRemap = p.recolorText && p.theme === "original" && C.CVD_MATRIX.correct[p.colorBlind] ? p.colorBlind : null;
     const writes = [];
 
     // Read everything first, then write, so our changes don't skew the reads.
+    const recolorAll = p.recolorText && p.theme === "original" && (p.colorBlind === "red-green" || p.colorBlind === "blue-yellow");
     for (const el of els) {
-      if (!el.isConnected || el.namespaceURI !== HTML_NS) continue;
+      if (!el.isConnected) continue;
+      if (el.namespaceURI === SVG_NS) {
+        // Charts and icons drawn in SVG: same colour shift as text.
+        if (recolorAll && SVG_SHAPES.has(el.localName)) {
+          const cs = getComputedStyle(el);
+          const w = { el };
+          for (const prop of el.localName === "stop" ? ["stop-color"] : ["fill", "stroke"]) {
+            const c = C.parse(cs.getPropertyValue(prop));
+            if (!c || c.a === 0) continue;
+            const r = C.remapForCvd(c, p.colorBlind);
+            if (r !== c) (w.svg = w.svg || {})[prop] = C.toCss(r);
+          }
+          if (w.svg) writes.push(w);
+        }
+        continue;
+      }
+      if (el.namespaceURI !== HTML_NS) continue;
       const tag = el.localName;
 
       if (tag === "video" && p.reduceMotion && el.autoplay && !el.paused && !el.dataset.cvPaused) {
@@ -424,21 +490,58 @@
         if (big || holdsText) w.bgText = true;
       }
 
-      if (p.theme === "original" && p.contrastTarget && (text || form)) {
-        const bg = backgroundOf(el, bgCache);
-        const fg = C.parse(cs.color);
-        if (!bg && fg && text && cs.textShadow === "none") {
-          // Text on a picture or gradient: we can't measure the background,
-          // so give the letters a solid outline in the opposite colour.
-          const light = C.luminance(fg) > 0.4;
-          const halo = light ? "0,0,0" : "255,255,255";
-          w.halo = `0 0 2px rgb(${halo}), 0 0 4px rgb(${halo}), 0 0 8px rgba(${halo},0.8)`;
-        }
-        if (bg && fg) {
-          const fgSolid = fg.a < 1 ? C.over(fg, bg) : fg;
-          if (C.contrast(fgSolid, bg) < p.contrastTarget - 0.05) {
-            w.color = C.toCss(C.fixContrast(fgSolid, bg, p.contrastTarget));
+      const recolor = p.recolorText && p.theme === "original" && (p.colorBlind === "red-green" || p.colorBlind === "blue-yellow");
+      const fixContrast = p.theme === "original" && p.contrastTarget;
+      if ((text || form) && (recolor || fixContrast)) {
+        let fg = C.parse(cs.color);
+        let changed = false;
+        if (fg && recolor) {
+          const r = C.remapForCvd(fg, p.colorBlind);
+          if (r !== fg) {
+            fg = r;
+            changed = true;
           }
+        }
+        if (fixContrast) {
+          const bg = backgroundOf(el, bgCache);
+          if (!bg && fg && text && cs.textShadow === "none") {
+            // Text on a picture or gradient: we can't measure the background,
+            // so give the letters a solid outline in the opposite colour.
+            const light = C.luminance(fg) > 0.4;
+            const halo = light ? "0,0,0" : "255,255,255";
+            w.halo = `0 0 2px rgb(${halo}), 0 0 4px rgb(${halo}), 0 0 8px rgba(${halo},0.8)`;
+          }
+          if (bg && fg) {
+            const fgSolid = fg.a < 1 ? C.over(fg, bg) : fg;
+            if (C.contrast(fgSolid, bg) < p.contrastTarget - 0.05) {
+              fg = C.fixContrast(fgSolid, bg, p.contrastTarget);
+              changed = true;
+            }
+          }
+        }
+        if (changed && fg) w.color = C.toCss(fg);
+      }
+
+      if (recolor) {
+        const bg = C.parse(cs.backgroundColor);
+        if (bg && bg.a >= 0.1) {
+          const r = C.remapForCvd(bg, p.colorBlind);
+          if (r !== bg) w.bgColor = C.toCss(r);
+        }
+        if (visibleBorder(cs)) {
+          const bc = C.parse(cs.borderTopColor);
+          const r = bc && C.remapForCvd(bc, p.colorBlind);
+          if (r && r !== bc) w.borderColor = C.toCss(r);
+        }
+      }
+
+      if (p.colorCues && !el.hasAttribute("data-cv-cue")) {
+        if (text) {
+          const hue = C.signalHue(C.parse(cs.color)) || C.signalHue(C.parse(cs.backgroundColor));
+          if (hue) w.cue = cueFor(ownText(el), hue);
+        }
+        if (form && el.getAttribute("aria-invalid") !== "true" && visibleBorder(cs) && C.signalHue(C.parse(cs.borderTopColor)) === "red") {
+          w.cueField = true;
         }
       }
 
@@ -451,7 +554,9 @@
         }
       }
 
-      if (w.fontSize || w.bgText || (w.marks && w.marks.length) || w.color || w.halo || w.unpin) writes.push(w);
+      if (w.fontSize || w.bgText || (w.marks && w.marks.length) || w.color || w.halo || w.unpin || w.bgColor || w.borderColor || w.cue || w.cueField) {
+        writes.push(w);
+      }
     }
 
     for (const w of writes) {
@@ -467,11 +572,19 @@
         el.setAttribute("data-cv-icon", "");
         continue;
       }
+      if (w.svg) {
+        for (const [prop, value] of Object.entries(w.svg)) setStyle(el, prop, value);
+        continue;
+      }
       if (w.fontSize) setStyle(el, "font-size", w.fontSize);
       if (w.bgText) el.setAttribute("data-cv-bgtext", "");
       if (w.marks) for (const m of w.marks) el.setAttribute(m, "");
       if (w.color) setStyle(el, "color", w.color);
       if (w.halo) setStyle(el, "text-shadow", w.halo);
+      if (w.bgColor) setStyle(el, "background-color", w.bgColor);
+      if (w.borderColor) setStyle(el, "border-color", w.borderColor);
+      if (w.cue) el.setAttribute("data-cv-cue", w.cue);
+      if (w.cueField) el.setAttribute("data-cv-cue-field", "");
       if (w.unpin) {
         setStyle(el, "position", "relative");
         setStyle(el, "top", "auto");
@@ -566,6 +679,47 @@
   /* ---------------- Public API ---------------- */
 
   let zoom = 1;
+  let filtersSvg = null;
+  let simType = null;
+  let simStyle = null;
+
+  /** Keeps the hidden <svg> with the colour filters up to date. */
+  function updateFilters() {
+    const correct = profile && profile.recolorImages && C.CVD_MATRIX.correct[profile.colorBlind];
+    const simulate = simType && C.CVD_MATRIX.simulate[simType];
+    if (!correct && !simulate) {
+      if (filtersSvg) filtersSvg.remove();
+      return;
+    }
+    if (!filtersSvg) {
+      filtersSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      filtersSvg.setAttribute("id", "cv-filters");
+      filtersSvg.setAttribute("aria-hidden", "true");
+      filtersSvg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none");
+    }
+    const filter = (id, values) =>
+      values
+        ? `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`
+        : "";
+    filtersSvg.innerHTML = filter("cv-correct", correct) + filter("cv-simulate", simulate);
+    if (!filtersSvg.isConnected) document.documentElement.appendChild(filtersSvg);
+  }
+
+  /** Shows the page the way a colour-blind person sees it (for demos and designers). */
+  function setSimulation(type) {
+    simType = C.CVD_MATRIX.simulate[type] ? type : null;
+    updateFilters();
+    if (!simType) {
+      if (simStyle) simStyle.remove();
+      return;
+    }
+    if (!simStyle) {
+      simStyle = document.createElement("style");
+      simStyle.id = "clearview-simulate";
+      simStyle.textContent = 'html { filter: url("#cv-simulate") !important; }';
+    }
+    if (!simStyle.isConnected) (document.head || document.documentElement).appendChild(simStyle);
+  }
 
   // ClearView's own pages can't use tab zoom, so text there is raised directly.
   function zoomFor(p) {
@@ -593,6 +747,7 @@
   function remove() {
     teardown();
     setZoom(1);
+    updateFilters();
   }
 
   function apply(p) {
@@ -606,6 +761,7 @@
     markHtml();
     setZoom(zoomFor(p));
     setStylesheet(buildCSS(p));
+    updateFilters();
     whenBody(() => {
       if (gen !== generation) return;
       processRoots([document.body]);
@@ -613,5 +769,13 @@
     });
   }
 
-  CV.engine = { apply, remove, buildCSS };
+  CV.engine = {
+    apply,
+    remove,
+    buildCSS,
+    setSimulation,
+    get simulation() {
+      return simType;
+    }
+  };
 })();

@@ -39,6 +39,13 @@
     .toast { position: fixed; top: 70px; right: 20px; background: #6c6; color: #fff; padding: 8px 14px; font-size: 11px; display: none; }
     footer { padding: 40px 24px; color: #ccc; font-size: 10px; }
     .spacer { height: 900px; }
+    .colour { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+    .panel { background: #fff; border: 1px solid #f0f0f0; padding: 12px; }
+    .up { color: #3a3; font-weight: 700; } .down { color: #d33; font-weight: 700; }
+    .ok { color: #2e9e44; } .bad { color: #d93025; }
+    .legend span { display: inline-block; margin-right: 12px; font-size: 11px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    .field-error { border: 1px solid #e33 !important; }
     @keyframes wiggle { 50% { transform: rotate(3deg); } }
     .wiggle { animation: wiggle 0.4s infinite; display: inline-block; }
   </style>
@@ -70,6 +77,32 @@
         <p class="fine">Prices include tax. Delivery slots subject to availability. Offer ends Sunday.</p>
       </div>
 
+      <div class="colour">
+        <div class="panel">
+          <h2>Prices this week</h2>
+          <p>Strawberries <span class="up">+2.4%</span></p>
+          <p>Apples <span class="down">-1.3%</span></p>
+          <p>Bread <span class="up">+0.8%</span></p>
+          <h2>Your orders</h2>
+          <p>Order #1042 <span class="ok">Delivered</span></p>
+          <p>Order #1043 <span class="bad">Payment failed</span></p>
+          <p>Order #1044 <span class="ok">Confirmed</span></p>
+        </div>
+        <div class="panel">
+          <h2>Fresh vs wasted (kg)</h2>
+          <svg viewBox="0 0 220 130" width="100%" role="img" aria-label="Bar chart: fresh produce sold versus wasted, Monday to Thursday">
+            <g>
+              <rect x="20" y="30" width="16" height="80" fill="#4caf50"/><rect x="38" y="80" width="16" height="30" fill="#e53935"/>
+              <rect x="70" y="20" width="16" height="90" fill="#4caf50"/><rect x="88" y="70" width="16" height="40" fill="#e53935"/>
+              <rect x="120" y="45" width="16" height="65" fill="#4caf50"/><rect x="138" y="60" width="16" height="50" fill="#e53935"/>
+              <rect x="170" y="25" width="16" height="85" fill="#4caf50"/><rect x="188" y="90" width="16" height="20" fill="#e53935"/>
+              <line x1="10" y1="110" x2="215" y2="110" stroke="#ccc"/>
+            </g>
+          </svg>
+          <p class="legend"><span><i class="dot" style="background:#4caf50"></i>Sold fresh</span><span><i class="dot" style="background:#e53935"></i>Wasted</span></p>
+        </div>
+      </div>
+
       <div class="spacer" aria-hidden="true"></div>
 
       <form id="login" novalidate>
@@ -96,6 +129,7 @@
     // Wrong password: the error appears at the TOP of the page, far from the form.
     document.getElementById("login").addEventListener("submit", function (e) {
       e.preventDefault();
+      document.getElementById("pw").classList.add("field-error");
       var box = document.getElementById("error-box");
       box.textContent = "Wrong password. Please try again.";
       box.style.display = "block";

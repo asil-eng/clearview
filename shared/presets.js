@@ -74,7 +74,58 @@
       name: "Colour Blind",
       emoji: "🎨",
       who: "Red-green or blue-yellow colour blindness",
-      built: false
+      built: true,
+      defaultLevel: "red-green",
+      levels: {
+        "red-green": {
+          name: "Red-Green",
+          about: "The most common type. Greens turn blue so they stand apart from reds, pictures and charts are colour-corrected, and ✔ ✖ symbols are added where colour carries meaning.",
+          settings: {
+            fontSize: 0,
+            readableFont: false,
+            theme: "original",
+            contrastTarget: 4.5,
+            underlineLinks: true,
+            focusRing: true,
+            colorCues: true,
+            colorBlind: "red-green",
+            recolorText: true,
+            recolorImages: true
+          }
+        },
+        "blue-yellow": {
+          name: "Blue-Yellow",
+          about: "Yellows turn orange-red and blues get deeper, pictures and charts are colour-corrected, and ✔ ✖ symbols are added where colour carries meaning.",
+          settings: {
+            fontSize: 0,
+            readableFont: false,
+            theme: "original",
+            contrastTarget: 4.5,
+            underlineLinks: true,
+            focusRing: true,
+            colorCues: true,
+            colorBlind: "blue-yellow",
+            recolorText: true,
+            recolorImages: true
+          }
+        },
+        complete: {
+          name: "No colour",
+          about: "For seeing little or no colour. Stronger contrast, underlined links, and symbols wherever colour carries meaning.",
+          settings: {
+            fontSize: 0,
+            readableFont: false,
+            theme: "original",
+            contrastTarget: 7,
+            underlineLinks: true,
+            focusRing: true,
+            colorCues: true,
+            colorBlind: "complete",
+            recolorText: false,
+            recolorImages: false
+          }
+        }
+      }
     },
     {
       id: "light-sensitivity",
@@ -116,7 +167,8 @@
         presets: [{ id, level: lvl }],
         label: `${preset.name} · ${preset.levels[lvl].name}`,
         showLauncher: prev.showLauncher !== false,
-        colorBlind: prev.colorBlind || "none",
+        // A preset that is about colour sets its own type; others keep the test result.
+        colorBlind: preset.levels[lvl].settings.colorBlind || prev.colorBlind || "none",
         conditions: prev.conditions || []
       })
     );
