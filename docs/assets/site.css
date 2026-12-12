@@ -1,0 +1,122 @@
+/* ClearView site: small additions on top of InstaLanding Siliq (siliq@1.0.0).
+   Uses only sq- tokens. Screenshots replace the system's product illustrations. */
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+[id] { scroll-margin-top: calc(var(--sq-head-h) + var(--sq-gap) * 3); }
+
+/* Hero board needs a height to fill */
+.cv-hero {
+  display: flex;
+  min-height: min(100svh, 900px);
+  padding: calc(var(--sq-head-h) + var(--sq-gap) * 3) var(--sq-edge) var(--sq-gap);
+}
+@media (max-width: 1100px) { .cv-hero { min-height: 0; } }
+
+/* Section rhythm */
+.cv-sec { padding-top: var(--sq-sec-space); }
+.cv-sec-tight { padding-top: calc(var(--sq-sec-space) * .5); }
+
+/* Screenshots used where the system expects an illustration */
+img.sq-pic { object-fit: cover; object-position: top left; }
+.sq-main-photo img.sq-pic { padding: 0; background: var(--sq-paper); }
+.sq-thumbs img.sq-pic { padding: 0; }
+.sq-t-school img.sq-pic { padding: 0; object-position: top right; }
+.sq-gp img.sq-pic { padding: 0; }
+.sq-inl img.sq-pic { padding: 0; }
+.sq-contact-photo > img.sq-pic { padding: 0; object-position: top center; }
+
+.cv-shot {
+  position: absolute;
+  inset: 9%;
+  width: 82%;
+  height: 82%;
+  object-fit: cover;
+  object-position: top left;
+  border-radius: var(--sq-r-field);
+  background: var(--sq-paper);
+  box-shadow: var(--sq-shadow-float);
+}
+
+/* Before / after pairs */
+.cv-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: var(--sq-gap);
+}
+.cv-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--sq-pad);
+  border-radius: var(--sq-r-tile);
+  background: var(--sq-t-bg);
+}
+.cv-pair h3 { font-size: var(--sq-title); }
+.cv-pair > p { font-size: var(--sq-small); line-height: 1.4; color: color-mix(in oklab, var(--sq-ink) 78%, var(--sq-t-bg)); }
+.cv-pair-shots { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sq-gap); }
+.cv-pair figure { position: relative; margin: 0; }
+.cv-pair img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top left;
+  border-radius: var(--sq-r-field);
+  background: var(--sq-paper);
+}
+.cv-pair figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 6px 12px;
+  border-radius: var(--sq-r-pill);
+  background: var(--sq-paper);
+  font: 600 var(--sq-label)/1 var(--sq-font-text);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.cv-pair figure:last-child figcaption { background: var(--sq-leaf); color: var(--sq-honey); }
+
+/* Install tile next to the "Get it" card */
+.cv-install { display: flex; flex-direction: column; gap: 16px; padding: var(--sq-pad); }
+.cv-install h3 { font-size: clamp(26px, 2.6vw, 40px); }
+.cv-install ol { counter-reset: cv; display: flex; flex-direction: column; gap: 12px; }
+.cv-install li {
+  counter-increment: cv;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  align-items: start;
+  font-size: var(--sq-body);
+  line-height: 1.45;
+}
+.cv-install li::before {
+  content: counter(cv);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sq-honey);
+  font: 400 16px/1 var(--sq-font-display);
+}
+.cv-install code {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--sq-ground);
+  font-size: .92em;
+}
+.cv-install .sq-btn { align-self: flex-start; }
+.cv-install-note { font-size: var(--sq-small); color: var(--sq-ink-soft); }
+
+/* Small labels */
+.cv-kicker {
+  font: 600 var(--sq-label)/1 var(--sq-font-text);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--sq-ink-soft);
+}
+
+/* Small phones: logo + menu only ("Get it" is in the menu sheet) */
+@media (max-width: 480px) { .sq-site-head .sq-nav { display: none; } .sq-site-head .sq-menu-btn { margin-left: auto; } }

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClearView: every website, redesigned around your eyes</title>
+<meta name="description" content="ClearView is a free Chrome extension that redesigns websites for low vision, colour blindness, light sensitivity, tunnel vision and central vision loss.">
+<meta property="og:title" content="ClearView: every website, redesigned around your eyes">
+<meta property="og:description" content="A free Chrome extension for low vision and colour blindness: bigger clearer text, colours you can tell apart, alerts you won't miss, and an AI that changes any page on request.">
+<meta property="og:image" content="img/demo-lv-strong.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Climate+Crisis&family=Google+Sans:wght@400..700&family=Playpen+Sans:wght@600..800&display=swap" rel="stylesheet">
+<!-- Design: InstaLanding design system · Siliq · siliq@1.0.0 (vendored in assets/siliq.css) -->
+<link rel="stylesheet" href="assets/siliq.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="sq">
+
+<header class="sq-site-head">
+  <a class="sq-brand" href="#top" aria-label="ClearView home">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2C40 2 46 8 46 24S40 46 24 46 2 40 2 24 8 2 24 2Z" fill="var(--sq-honey)"/><path d="M8 24s6.4-10 16-10 16 10 16 10-6.4 10-16 10S8 24 8 24Z" fill="var(--sq-paper)"/><circle cx="24" cy="24" r="6.5" fill="var(--sq-leaf)"/><circle cx="24" cy="24" r="2.6" fill="var(--sq-honey)"/></svg>
+    <span class="sq-brand-name">ClearView</span>
+  </a>
+  <nav class="sq-nav" aria-label="Main">
+    <a class="sq-nav-link" href="#setups">Setups</a>
+    <a class="sq-nav-link" href="#tools">Tools</a>
+    <a class="sq-nav-link" href="#how">How it works</a>
+    <a class="sq-nav-link" href="#faq">FAQ</a>
+    <a class="sq-btn sq-btn--leaf" href="#get">Get it</a>
+  </nav>
+  <button class="sq-ibtn sq-menu-btn" type="button" aria-expanded="false" aria-label="Open menu" data-sq-label-open="Open menu" data-sq-label-close="Close menu"><i></i></button>
+  <div class="sq-sheet">
+    <a class="sq-tone-sky" href="#setups">Setups</a>
+    <a class="sq-tone-honey" href="#tools">Tools</a>
+    <a class="sq-tone-tangerine" href="#how">How it works</a>
+    <a class="sq-tone-sky" href="#faq">FAQ</a>
+    <a class="sq-tone-honey" href="#get">Get it free</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ Hero board ============ -->
+  <section class="cv-hero" aria-label="ClearView">
+    <div class="sq-board">
+      <article class="sq-tile sq-t-main">
+        <h1 class="sq-display sq-main-title"><span class="sq-fit" style="--sq-len:6">See it</span><span class="sq-fit" style="--sq-len:8">clearly!</span></h1>
+        <div class="sq-main-art">
+          <figure class="sq-main-photo"><img class="sq-pic" src="img/hero.webp" alt="ClearView's side magnifier: the words under the pointer shown large in a yellow box above it, with crosshair lines"></figure>
+          <svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+          <p class="sq-sticker"><small>Chrome</small><b>Free</b></p>
+        </div>
+        <div class="sq-main-foot">
+          <p class="sq-main-note">ClearView is a browser extension that redesigns every website around your eyes: for low vision, colour blindness, glare, tunnel vision and central vision loss.</p>
+          <div class="sq-main-actions"><a class="sq-btn" href="#get">Get ClearView</a><a class="sq-btn sq-btn--paper" href="#before-after">See before &amp; after</a></div>
+        </div>
+      </article>
+
+      <a class="sq-tile sq-t-feature" href="#setups">
+        <h2 class="sq-display sq-feat-name">5 setups</h2>
+        <div class="sq-art sq-tone-white"><span class="sq-blob"></span><img class="cv-shot" src="img/popup-t.webp" alt="The ClearView popup with the setup cards"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
+        <p class="sq-feat-price">One tap each</p>
+        <p class="sq-feat-desc">Low Vision, Colour Blind, Light Sensitivity, Tunnel Vision, Central Vision Loss. Combine them.</p>
+      </a>
+
+      <div class="sq-tile sq-t-rating">
+        <p class="sq-rate" aria-label="Two minutes"><span class="sq-br" aria-hidden="true">(</span><b class="sq-display sq-fit sq-fig" style="--sq-len:1">2</b><span class="sq-br" aria-hidden="true">)</span></p>
+        <p class="sq-rate-note">minute vision test sets it all up</p>
+      </div>
+
+      <a class="sq-tile sq-t-picks" href="#tools">
+        <div class="sq-picks-top"><h2 class="sq-display">Smart tools</h2><p>Alerts you can't miss, a finder, Focus view and a side magnifier.</p></div>
+        <ul class="sq-thumbs">
+          <li><img class="sq-pic" src="img/alert-offscreen-t.webp" alt="Off-screen alert"></li>
+          <li><img class="sq-pic" src="img/finder-t.webp" alt="Where is it? finder"></li>
+          <li><img class="sq-pic" src="img/focus-t.webp" alt="Focus view"></li>
+          <li><img class="sq-pic" src="img/lens-t.webp" alt="Side magnifier"></li>
+        </ul>
+      </a>
+
+      <a class="sq-tile sq-t-school" href="#ask">
+        <h2 class="sq-display sq-fit" style="--sq-len:8">Just ask</h2>
+        <p>Say what's hard in plain words. ClearView changes the page.</p>
+        <img class="sq-pic" src="img/free-mode-t.webp" alt="Tell us what you need: the AI centred the text and added a tip">
+        <span class="sq-join sq-hand">Try it!<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 6c8 22 24 30 50 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6"/><path d="M46 28l10 8-11 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============ Statement & facts ============ -->
+  <section class="sq-story cv-sec-tight" aria-label="Why ClearView">
+    <div class="sq-wrap">
+      <p class="sq-story-text">Websites are built for one kind of eye. ClearView rebuilds them around yours <span class="sq-inl"><img class="sq-pic" src="img/demo-lv-mild.webp" alt=""></span> so text is big enough, colours make sense <span class="sq-inl sq-r"><img class="sq-pic" src="img/cb-after-t.webp" alt=""></span> and nothing important slips past you <span class="sq-inl"><img class="sq-pic" src="img/alert-tunnel-t.webp" alt=""></span></p>
+      <p class="sq-story-sign sq-hand">Not a medical tool, just a kinder web</p>
+      <ul class="sq-facts">
+        <li class="sq-fact"><b class="sq-display sq-fit sq-fig" style="--sq-len:7">1 in 12</b><p>men have some kind of colour blindness</p></li>
+        <li class="sq-fact"><b class="sq-display sq-fit sq-fig" style="--sq-len:1">5</b><p>ready-made setups that can be combined</p></li>
+        <li class="sq-fact"><b class="sq-display sq-fit sq-fig" style="--sq-len:4">0 ads</b><p>no account, no tracking; settings stay in your browser</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ Before & after ============ -->
+  <section class="sq-wrap cv-sec" id="before-after">
+    <div class="sq-sec-head">
+      <h2 class="sq-display sq-h2">Before &amp; after</h2>
+      <div class="sq-sec-aside"><p class="sq-lead">The same pages, before and after ClearView. Every picture here is a real screenshot.</p></div>
+    </div>
+    <div class="cv-compare">
+      <article class="cv-pair sq-tone-white">
+        <h3 class="sq-display">Low Vision</h3>
+        <div class="cv-pair-shots">
+          <figure><img src="img/demo-before.webp" alt="A shop page with tiny pale grey text" loading="lazy"><figcaption>Before</figcaption></figure>
+          <figure><img src="img/demo-lv-strong.webp" alt="The same page with large bold black text on cream" loading="lazy"><figcaption>After</figcaption></figure>
+        </div>
+        <p>Tiny grey text becomes big, bold and dark. The page zooms itself, so nothing gets cut off.</p>
+      </article>
+      <article class="cv-pair sq-tone-sky">
+        <h3 class="sq-display">Colour Blind</h3>
+        <div class="cv-pair-shots">
+          <figure><img src="img/cb-before-seen-t.webp" alt="As a red-green colour-blind person sees it: the chart bars and order statuses all look the same olive colour" loading="lazy"><figcaption>Before</figcaption></figure>
+          <figure><img src="img/cb-after-seen-t.webp" alt="After ClearView, as a colour-blind person sees it: blue and olive bars, and check and cross symbols on statuses" loading="lazy"><figcaption>After</figcaption></figure>
+        </div>
+        <p>Shown as a red-green colour-blind person sees it. Before: everything looks olive. After: colours split apart and ✔ ✖ ▲ ▼ symbols appear.</p>
+      </article>
+      <article class="cv-pair sq-tone-honey">
+        <h3 class="sq-display">Light Sensi&shy;tivity</h3>
+        <div class="cv-pair-shots">
+          <figure><img src="img/demo-before.webp" alt="A bright white shop page" loading="lazy"><figcaption>Before</figcaption></figure>
+          <figure><img src="img/demo-ls.webp" alt="The same page in a soft warm dark mode" loading="lazy"><figcaption>After</figcaption></figure>
+        </div>
+        <p>A soft warm dark mode with dimmer pictures, less blue light and no flashing.</p>
+      </article>
+      <article class="cv-pair sq-tone-tangerine">
+        <h3 class="sq-display">Colour plates</h3>
+        <div class="cv-pair-shots">
+          <figure><img src="img/plates-before-seen-t.webp" alt="Colour test plates as a red-green colour-blind person sees them: no numbers visible" loading="lazy"><figcaption>Before</figcaption></figure>
+          <figure><img src="img/plates-after-seen-t.webp" alt="The same plates after ClearView's correction: the numbers show" loading="lazy"><figcaption>After</figcaption></figure>
+        </div>
+        <p>Dot plates as a red-green colour-blind eye sees them. With ClearView's correction the hidden numbers appear.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ Setups ============ -->
+  <section class="sq-wrap cv-sec" id="setups">
+    <div class="sq-sec-head">
+      <h2 class="sq-display sq-h2">Five setups</h2>
+      <div class="sq-sec-aside"><p class="sq-lead">Pick the one that matches your eyes, or turn on several at once. Each has a Mild and a Strong level, and one tap turns it off again.</p></div>
+    </div>
+    <div class="sq-menu-grid">
+      <article class="sq-item sq-tone-white">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/demo-lv-strong-t.webp" alt="Low Vision setup: large bold text" loading="lazy"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><p class="sq-sticker"><b>🔍</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Low Vision</h3><p class="sq-item-desc">Bigger, clearer text with strong contrast, a readable font, bigger buttons, a big pointer and no clutter. For blurry or weak eyesight and cataracts.</p></div>
+      </article>
+      <article class="sq-item sq-tone-sky">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/cb-after-t.webp" alt="Colour Blind setup: blue and red chart, symbols on statuses" loading="lazy"><p class="sq-sticker"><b>🎨</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Colour Blind</h3><p class="sq-item-desc">Green-weak, red-weak, blue-yellow or no colour. Confusing colours are shifted, photos are colour-corrected with an adjustable boost, and symbols appear where colour carries meaning.</p></div>
+      </article>
+      <article class="sq-item sq-tone-honey">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/demo-ls-t.webp" alt="Light Sensitivity setup: soft warm dark mode" loading="lazy"><p class="sq-sticker"><b>🌙</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Light Sensi&shy;tivity</h3><p class="sq-item-desc">Soft warm dark mode (never harsh white on black), dimmer pictures, a warm tint that takes out blue light, and no animations. For glare, migraines and eye strain.</p></div>
+      </article>
+      <article class="sq-item sq-tone-tangerine">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/alert-tunnel-t.webp" alt="Tunnel Vision setup: a message from the corner brought to the pointer" loading="lazy"><p class="sq-sticker"><b>🎯</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Tunnel Vision</h3><p class="sq-item-desc">Shorter lines, nothing stuck to the screen edges, and messages that pop up away from where you're looking are brought to your pointer. For glaucoma and losing side vision.</p></div>
+      </article>
+      <article class="sq-item sq-tone-white">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/lens-t.webp" alt="Central Vision Loss setup: side magnifier above the pointer and crosshair lines" loading="lazy"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><p class="sq-sticker"><b>⭕</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Central Vision Loss</h3><p class="sq-item-desc">A magnifier that shows words beside the pointer instead of under it, crosshair lines to find the pointer, and reading aloud. For macular degeneration.</p></div>
+      </article>
+      <article class="sq-item sq-tone-sky">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/test-plate-t.webp" alt="The vision test: a colour dot plate" loading="lazy"><p class="sq-sticker"><b>🧪</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Or take the test</h3><p class="sq-item-desc">Not sure which fits? A 2-minute test on your own screen finds your comfortable text size, contrast, colours and colour vision, then builds a setup just for you.</p></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ Tools ============ -->
+  <section class="sq-wrap cv-sec" id="tools">
+    <div class="sq-sec-head">
+      <h2 class="sq-display sq-h2">Tools that help</h2>
+      <div class="sq-sec-aside"><p class="sq-lead">These come with every setup. Open the round button on any page, or use the keyboard shortcuts.</p></div>
+    </div>
+    <div class="sq-menu-grid">
+      <article class="sq-item sq-tone-honey">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/alert-offscreen-t.webp" alt="An alert box: Problem on the page, Wrong password, it appeared at the top of the page" loading="lazy"><p class="sq-sticker"><b>!</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Never miss a message</h3><p class="sq-item-desc">When an error or "added to cart" pops up where you aren't looking, ClearView brings it to you, with Take me there and Read aloud.</p></div>
+      </article>
+      <article class="sq-item sq-tone-white">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/finder-t.webp" alt="Where is it? A price is highlighted on the page and listed in the panel" loading="lazy"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><p class="sq-sticker"><b>?</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Where is it?</h3><p class="sq-item-desc">Type or say "checkout", "login" or "price". ClearView highlights it and scrolls there. It understands synonyms.</p></div>
+      </article>
+      <article class="sq-item sq-tone-sky">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/focus-t.webp" alt="Focus view: an article as one clean column with read aloud controls" loading="lazy"><p class="sq-sticker"><b>📖</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Focus view</h3><p class="sq-item-desc">Any article as one clean column in the middle of the screen, without menus or ads. Alt+Shift+R.</p></div>
+      </article>
+      <article class="sq-item sq-tone-tangerine">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/focus-before-t.webp" alt="The original article page before Focus view" loading="lazy"><p class="sq-sticker"><b>🔊</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Read aloud</h3><p class="sq-item-desc">Hear the page paragraph by paragraph, with each word highlighted as it's spoken, plus speed controls and one-word-at-a-time reading. Alt+Shift+S.</p></div>
+      </article>
+      <article class="sq-item sq-tone-white">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/lens-t.webp" alt="The side magnifier showing large words above the pointer" loading="lazy"><p class="sq-sticker"><b>🔍</b></p></div>
+        <div><h3 class="sq-display sq-item-name">Side magnifier</h3><p class="sq-item-desc">The words under your pointer, very large, shown above, below or beside it, so a blind spot doesn't hide them.</p></div>
+      </article>
+      <article class="sq-item sq-tone-honey">
+        <div class="sq-art"><span class="sq-blob"></span><img class="cv-shot" src="img/cb-before-seen-t.webp" alt="A chart shown through the colour-blind simulator: all bars look olive" loading="lazy"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><p class="sq-sticker"><b>👁</b></p></div>
+        <div><h3 class="sq-display sq-item-name">See it colour blind</h3><p class="sq-item-desc">Show any page the way a colour-blind person sees it. Great for friends, teachers and designers.</p></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ Just ask (free mode) ============ -->
+  <section class="cv-sec" id="ask">
+    <div class="sq-wrap sq-rev-head">
+      <div class="sq-tile sq-rev-rating sq-tone-honey">
+        <p class="sq-rate" aria-label="AI"><span class="sq-br" aria-hidden="true">(</span><b class="sq-display sq-fit sq-fig" style="--sq-len:2">AI</b><span class="sq-br" aria-hidden="true">)</span></p>
+        <p>uses ClearView's settings when they fit and writes its own page styles for anything else, always with Undo</p>
+      </div>
+      <div class="sq-tile sq-rev-intro">
+        <h2 class="sq-display sq-h2">Just say it</h2>
+        <p class="sq-lead">Type or speak what's hard for you. It's your browser, so ClearView does what you ask; if a change might make reading harder, it adds a gentle tip. Each change can apply to one site or every site.</p>
+        <a class="sq-btn" href="#get">Try it yourself</a>
+      </div>
+    </div>
+    <div class="sq-marquee" data-sq-marquee>
+      <div class="sq-marquee-track">
+        <ul class="sq-marquee-list">
+          <li class="sq-review sq-tone-white"><p class="sq-quote">The text is too small and the page is too bright.</p><p class="sq-who"><b>Bigger text, soft dark mode</b><span>settings</span></p></li>
+          <li class="sq-review sq-tone-sky"><p class="sq-quote">Centre all the text.</p><p class="sq-who"><b>Done, with a tip</b><span>custom style, every site</span></p></li>
+          <li class="sq-review sq-tone-honey"><p class="sq-quote">I can't tell red from green.</p><p class="sq-who"><b>Colour fixes and symbols</b><span>settings</span></p></li>
+          <li class="sq-review sq-tone-white"><p class="sq-quote">Hide the sidebar on this site.</p><p class="sq-who"><b>Sidebar hidden</b><span>custom style, this site only</span></p></li>
+          <li class="sq-review sq-tone-tangerine"><p class="sq-quote">Make the headings red and bigger.</p><p class="sq-who"><b>Headings restyled</b><span>custom style</span></p></li>
+          <li class="sq-review sq-tone-sky"><p class="sq-quote">I only see straight ahead.</p><p class="sq-who"><b>Tunnel vision helpers on</b><span>settings</span></p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Picture bento ============ -->
+  <section class="sq-wrap cv-sec" aria-label="Screens">
+    <div style="display:flex;height:clamp(560px, 62vw, 760px)">
+      <div class="sq-gal-grid">
+        <div class="sq-tile sq-gal-text">
+          <h2 class="sq-display">A peek inside</h2>
+          <p>A big, high-contrast popup and panel; a dark version for light-sensitive eyes; and the 2-minute vision test that sets everything up.</p>
+        </div>
+        <figure class="sq-gp sq-gp-a"><img class="sq-pic" src="img/popup-t.webp" alt="The ClearView popup with setups turned on" loading="lazy"></figure>
+        <figure class="sq-gp sq-gp-b"><img class="sq-pic" src="img/test-theme.webp" alt="Vision test: which colours are easiest to read" loading="lazy"></figure>
+        <figure class="sq-gp sq-gp-c"><img class="sq-pic" src="img/panel-dark.webp" alt="The panel in dark mode on a dark page" loading="lazy"></figure>
+        <figure class="sq-gp sq-gp-d"><img class="sq-pic" src="img/test-size.webp" alt="Vision test: text size step" loading="lazy"></figure>
+        <figure class="sq-gp sq-gp-e"><img class="sq-pic" src="img/test-preview.webp" alt="Vision test: preview of how websites will look" loading="lazy"></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ How it works ============ -->
+  <section class="sq-wrap cv-sec" id="how">
+    <div class="sq-sec-head">
+      <h2 class="sq-display sq-h2">How it works</h2>
+      <div class="sq-sec-aside"><p class="sq-lead">Set up once, and every website follows. Your settings stay in your browser.</p></div>
+    </div>
+    <div class="sq-steps-track">
+      <div class="sq-steps-line" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <ol class="sq-step-list">
+        <li class="sq-step sq-tone-white"><span class="sq-dot" aria-hidden="true"></span><b class="sq-display sq-fit sq-fig" style="--sq-len:2">01</b><h3>Install</h3><p>Add ClearView to Chrome. A welcome page opens.</p></li>
+        <li class="sq-step sq-tone-honey"><span class="sq-dot" aria-hidden="true"></span><b class="sq-display sq-fit sq-fig" style="--sq-len:2">02</b><h3>Set up</h3><p>Take the 2-minute test, pick a setup, or just say what you need.</p></li>
+        <li class="sq-step sq-tone-sky"><span class="sq-dot" aria-hidden="true"></span><b class="sq-display sq-fit sq-fig" style="--sq-len:2">03</b><h3>Browse</h3><p>Every site is redesigned as it loads: text, colours, buttons and alerts.</p></li>
+        <li class="sq-step sq-tone-tangerine"><span class="sq-dot" aria-hidden="true"></span><b class="sq-display sq-fit sq-fig" style="--sq-len:2">04</b><h3>Adjust</h3><p>A− / A+, colours, Undo, or turn it off for one site with a tap.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="cv-sec" id="faq">
+    <div class="sq-wrap sq-faq-grid">
+      <div class="sq-tile sq-faq-side sq-tone-sky">
+        <h2 class="sq-display sq-h2">Good questions</h2>
+        <p class="sq-lead">What people usually ask before they install it.</p>
+        <p class="sq-hand sq-faq-hand">Still stuck? Open an issue!</p>
+        <a class="sq-btn sq-btn--paper" href="https://github.com/asil-eng/clearview/issues">Ask on GitHub</a>
+      </div>
+      <div class="sq-faq-list">
+        <details class="sq-qa"><summary><span>Is it free?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>Yes. Everything is free. The only part that can cost anything is "Tell us what you need", which uses OpenAI with your own API key; in the current version you paste your key in Settings.</p></div></details>
+        <details class="sq-qa"><summary><span>Which browsers does it work in?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>Google Chrome, and browsers built on Chrome such as Microsoft Edge and Brave.</p></div></details>
+        <details class="sq-qa"><summary><span>What leaves my computer?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>Nothing, unless you use "Tell us what you need". Then your request and a short outline of the page (its headings and main sections) are sent to OpenAI. Your settings and your API key stay in your browser. There's no account and no tracking.</p></div></details>
+        <details class="sq-qa"><summary><span>Is the vision test a medical test?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>No. It finds what's comfortable for you on your screen, from where you sit. If your eyesight has changed, please see an eye doctor.</p></div></details>
+        <details class="sq-qa"><summary><span>Does it work on every website?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>On almost all of them. Content shown inside another site's frame (some banners and embedded widgets) can't be restyled, and Chrome's own pages are off-limits to extensions.</p></div></details>
+        <details class="sq-qa"><summary><span>Can I combine setups or switch them off?</span><i class="sq-plus" aria-hidden="true"></i></summary><div class="sq-qa-a"><p>Yes. Turn on as many as you like; tap the active level again (or Turn off) to switch one off. You can also turn ClearView off for a single site.</p></div></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Get it ============ -->
+  <section class="cv-sec" id="get">
+    <div class="sq-wrap sq-contact-grid">
+      <div class="sq-tile sq-contact-card sq-tone-tangerine">
+        <h2 class="sq-display sq-contact-title"><span class="sq-fit" style="--sq-len:6">Get it</span><span class="sq-fit" style="--sq-len:6">today!</span></h2>
+        <figure class="sq-contact-photo"><img class="sq-pic" src="img/test-plate-t.webp" alt="The ClearView vision test" loading="lazy"><svg class="sq-sparks" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v10M8 13l7 7M40 13l-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></figure>
+        <dl class="sq-contact-info">
+          <div><dt>Price</dt><dd>Free</dd></div>
+          <div><dt>Works in</dt><dd>Chrome, Edge, Brave</dd></div>
+          <div><dt>Setup time</dt><dd>About 2 minutes</dd></div>
+        </dl>
+        <div class="sq-pill-row"><a class="sq-pill" href="https://github.com/asil-eng/clearview">View on GitHub</a><a class="sq-ibtn" href="https://github.com/asil-eng/clearview" aria-label="Open ClearView on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+      </div>
+      <div class="sq-tile cv-install">
+        <h3 class="sq-display">Install</h3>
+        <ol>
+          <li><span>Download ClearView and unzip it.</span></li>
+          <li><span>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</span></li>
+          <li><span>Click <b>Load unpacked</b> and choose the <code>clearview</code> folder.</span></li>
+          <li><span>The welcome page opens. Take the test or pick a setup.</span></li>
+        </ol>
+        <a class="sq-btn sq-btn--leaf" href="https://github.com/asil-eng/clearview/archive/refs/heads/main.zip">Download ZIP</a>
+        <p class="cv-install-note">A one-click Chrome Web Store version is coming.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="sq-site-foot cv-sec">
+  <div class="sq-wrap">
+    <div class="sq-foot-board">
+      <div class="sq-foot-word"><p class="sq-display sq-fit" style="--sq-len:9">ClearView</p></div>
+      <div class="sq-foot-cell sq-tone-sky"><p class="sq-hand">Every website, redesigned around your eyes</p><a class="sq-lnk" href="#top">Back to the top</a></div>
+      <div class="sq-foot-cell"><h2>Project</h2><ul><li><a class="sq-lnk" href="https://github.com/asil-eng/clearview">GitHub</a></li><li><a class="sq-lnk" href="https://github.com/asil-eng/clearview#readme">Read me</a></li></ul></div>
+      <div class="sq-foot-cell"><h2>Shortcuts</h2><ul><li>Alt+Shift+M: panel</li><li>Alt+Shift+R: Focus view</li><li>Alt+Shift+S: read aloud</li></ul></div>
+      <div class="sq-foot-cell sq-tone-honey"><h2>Get it</h2><a class="sq-btn" href="#get">Install ClearView</a></div>
+      <div class="sq-foot-legal"><p>© 2026 ClearView. Not a medical device.</p><p>Fonts: Atkinson Hyperlegible (Braille Institute). Design: InstaLanding Siliq.</p></div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/siliq.js"></script>
+</body>
+</html>

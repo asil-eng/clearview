@@ -1,6 +1,8 @@
 # ClearView
 
 **A Chrome extension that redesigns every website around your eyes.**
+
+🌐 **Website:** [`docs/index.html`](docs/index.html), a tour of every feature with real screenshots.
 It's built for people with low vision and colour blindness.
 
 Other tools make websites *look* different. ClearView makes them *usable*: you can read everything, find anything, and never miss a message.
