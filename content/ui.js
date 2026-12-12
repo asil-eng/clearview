@@ -150,6 +150,9 @@
     .ask-result.warn { border-color: #b26a00; background: #fff4e0; }
     .ask-result.error { border-color: #b00020; background: #fdecee; }
     .ask-result p { margin: 0 0 8px; font-size: 18px; }
+    .ask-result .ask-head { font-weight: 700; margin: 10px 0 4px; }
+    .ask-result .ask-list { margin: 0 0 8px; padding-left: 22px; font-size: 17px; line-height: 1.4; }
+    .ask-result .ask-list li { margin: 0 0 4px; }
     .ask-tip { color: #4a3b00; }
     .ask-warn { font-weight: 700; color: #7a3d00; }
     .ask-scope { font-size: 16px !important; color: #333; }
@@ -387,7 +390,12 @@
     els.askBtn.disabled = true;
     els.askResult.hidden = true;
     showMsg(els.askMsg, "Working on it…");
+    const onProgress = (m) => {
+      if (m && m.type === "cv-remodel-progress" && els.askBtn.disabled) showMsg(els.askMsg, m.text);
+    };
+    chrome.runtime.onMessage.addListener(onProgress);
     const res = await CV.remodel.run(text);
+    chrome.runtime.onMessage.removeListener(onProgress);
     els.askBtn.disabled = false;
     showMsg(els.askMsg, "");
     renderResult(res);
@@ -405,6 +413,15 @@
     }
     box.className = `ask-result${res.warning ? " warn" : ""}`;
     box.append(h("p", { class: "ask-msg", text: res.message || "Done." }));
+    const section = (title, items) => {
+      if (!items || !items.length) return;
+      box.append(h("p", { class: "ask-head", text: title }));
+      const ul = h("ul", { class: "ask-list" });
+      for (const t of items) ul.append(h("li", { text: t }));
+      box.append(ul);
+    };
+    section(res.researched ? "🔎 What I learned (from the web)" : "🔎 What I learned", res.learned);
+    section("🎨 What I changed", res.did);
     if (res.tip) box.append(h("p", { class: "ask-tip", text: `💡 ${res.tip}` }));
     if (res.warning) box.append(h("p", { class: "ask-warn", text: `⚠️ ${res.warning}` }));
     const row = h("div", { class: "row" });

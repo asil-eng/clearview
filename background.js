@@ -15,6 +15,9 @@ const DEFAULT_MODEL = "gpt-6-luna";
 // ClearView's request is simple (a sentence -> a few settings).
 const REASONING = { "gpt-6-luna": "none", "gpt-6.2-sol": "low", "gpt-6.3-astra": "low" };
 const AI_TIMEOUT_MS = 30000;
+// Describing an eye condition: research it on the web, then design with a stronger model.
+const DESIGN_MODEL = "gpt-6.2-sol";
+const RESEARCH_TIMEOUT_MS = 60000;
 
 /* ---------------- Install ---------------- */
 
@@ -85,16 +88,23 @@ function readJson(text) {
 
 let lastAiMs = 0;
 
-async function callOpenAI(messages) {
-  const { apiKey, model: saved } = await chrome.storage.local.get(["apiKey", "model"]);
+async function getKey() {
+  const { apiKey } = await chrome.storage.local.get("apiKey");
   if (!apiKey) {
     const e = new UserError("Add your OpenAI API key in ClearView settings first.");
     e.code = "NO_KEY";
     throw e;
   }
-  const model = !saved || saved === "gpt-4o-mini" ? DEFAULT_MODEL : saved;
+  return apiKey;
+}
+
+async function callOpenAI(messages, opts = {}) {
+  const apiKey = await getKey();
+  const { model: saved } = await chrome.storage.local.get("model");
+  const model = opts.model || (!saved || saved === "gpt-4o-mini" ? DEFAULT_MODEL : saved);
+  const timeoutMs = opts.timeout || AI_TIMEOUT_MS;
   const body = { model, messages, response_format: { type: "json_object" } };
-  const effort = effortFor(model);
+  const effort = opts.effort || effortFor(model);
   if (effort) body.reasoning_effort = effort;
 
   const started = Date.now();
@@ -102,7 +112,7 @@ async function callOpenAI(messages) {
   // Up to 3 tries: if the model rejects a setting, drop it and ask again.
   for (let attempt = 0; attempt < 3 && !data; attempt++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res;
     try {
       res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -114,7 +124,7 @@ async function callOpenAI(messages) {
     } catch (e) {
       throw new UserError(
         e.name === "AbortError"
-          ? `OpenAI took more than ${AI_TIMEOUT_MS / 1000} seconds. Try again, or pick a faster model in Settings.`
+          ? `OpenAI took more than ${timeoutMs / 1000} seconds. Try again, or pick a faster model in Settings.`
           : "Couldn't reach OpenAI. Check your internet connection."
       );
     } finally {
@@ -140,6 +150,11 @@ async function callOpenAI(messages) {
       continue;
     }
     if (res.status === 404 || /model/i.test(detail)) {
+      if (opts.model) {
+        const e = new UserError(`Model ${model} not available.`);
+        e.code = "NO_MODEL";
+        throw e;
+      }
       throw new UserError(`OpenAI doesn't offer the model "${model}" to your key. Pick another one in ClearView settings.`);
     }
     throw new UserError(`OpenAI error ${res.status}${detail ? ": " + detail : ""}`);
@@ -150,6 +165,60 @@ async function callOpenAI(messages) {
   } catch (e) {
     throw new UserError("The AI gave an answer ClearView could not read. Please try again.");
   }
+}
+
+/** Text of a Responses API reply (raw REST has no output_text helper). */
+function responseText(data) {
+  if (data && typeof data.output_text === "string") return data.output_text;
+  const parts = [];
+  for (const item of (data && data.output) || []) {
+    if (item.type !== "message") continue;
+    for (const c of item.content || []) if (c.type === "output_text" && c.text) parts.push(c.text);
+  }
+  return parts.join("\n");
+}
+
+/**
+ * Looks the condition up on the web (OpenAI's web_search tool) and returns a
+ * short summary of what the person sees and what helps on a screen.
+ * Falls back to the model's own knowledge if search isn't available.
+ */
+async function researchCondition(condition, request) {
+  const apiKey = await getKey();
+  const prompt =
+    `Research the eye condition "${condition}" (the user wrote: "${String(request).slice(0, 300)}").\n` +
+    "Use reliable medical and accessibility sources. Answer in under 150 words, plain text, with these parts:\n" +
+    "SEES: what the person actually sees or struggles with.\n" +
+    "WORSE: what on a screen makes it worse (brightness, white backgrounds, small text, contrast, motion, colours, glare, clutter...).\n" +
+    "HELPS: concrete screen and web design changes that help (text size, colours, themes, spacing, fonts, magnification, reading aloud...).";
+  const tries = [
+    { tools: [{ type: "web_search" }], reasoning: { effort: "low" } },
+    { tools: [{ type: "web_search_preview" }] },
+    {}
+  ];
+  for (const extra of tries) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), RESEARCH_TIMEOUT_MS);
+    try {
+      const res = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: DESIGN_MODEL, input: prompt, ...extra }),
+        signal: ctrl.signal
+      });
+      if (res.status === 401) throw new UserError("OpenAI did not accept your API key. Check it in ClearView settings.");
+      if (res.status === 429) throw new UserError("OpenAI says you are over your limit or out of credit.");
+      if (!res.ok) continue; // tool or setting not supported: try the next, simpler way
+      const text = responseText(await res.json()).trim();
+      if (text) return { text: text.slice(0, 2500), searched: Boolean(extra.tools) };
+    } catch (e) {
+      if (e instanceof UserError) throw e;
+      if (e.name === "AbortError") break;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { text: "", searched: false };
 }
 
 const REMODEL_KEYS = {
@@ -212,7 +281,7 @@ Colour rules:
 - Always make a real change for any request about looks. Never reply with no changes and no css unless the request is off-topic.
 
 Reply with JSON only:
-{"mode": "adjust" or "new", "label": "...", "changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
+{"mode": "adjust" or "new", "condition": "...", "label": "...", "changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
 - "mode": "new" when the user describes themselves, their eyes or a condition ("I am presbyopic", "I have glaucoma", "I'm 70 and small text is blurry", "I have cataracts"). Then ClearView throws away the current setup and uses ONLY your "changes" on a clean page, so include EVERY setting they need, chosen for THEIR condition, not copied from currentSettings. "adjust" for a tweak to what is on now ("bigger", "make it yellow", "hide ads").
 - "label": with mode "new", a short name for the setup, like "Presbyopia" or "Cataract". Otherwise "".
 - "changes": with mode "adjust", only settings that should change ({} if none); with mode "new", the complete setup.
@@ -221,23 +290,24 @@ Reply with JSON only:
 - "message": one or two short, friendly sentences in plain words saying what you changed. Don't mention setting names or CSS.
 - "tip": only if the change may make reading harder for someone with low vision (centred or justified text, thin or decorative fonts, low contrast, tiny text, all caps, hiding labels): one short gentle sentence ending with "Say undo if it doesn't help." Otherwise "".
 
-Condition guide (mode "new"; pick what fits, adjust to details they give):
-- Presbyopia / reading glasses / "small text is blurry" / older age: fontSize 22, lineHeight 1.5, readableFont, contrastTarget 4.5, bigTargets, enlargeImages, underlineLinks. Keep theme "original" or "light" (dim pages make it worse). No lens, no colour-blind settings.
-- Cataract / cloudy or hazy vision: fontSize 22, boldText, contrastTarget 7, theme "light", dimImages 0.15, warmth 0.2, readableFont, bigTargets, focusRing.
-- Floaters (spots or cobwebs drifting across vision): they show most against big bright, plain backgrounds, so soften the page: theme "warm-dark" (or "dark"), dimImages 0.1, warmth 0.2, fontSize 20, lineHeight 1.5, readableFont, reduceMotion. Never "light" and no extra-strong contrast.
-- Dry eye / eye strain / tired eyes: theme "warm-dark", warmth 0.3, fontSize 20, lineHeight 1.6, reduceMotion.
-- Myopia (short-sighted) at screen distance: fontSize 22, lineHeight 1.5, readableFont. Astigmatism (letters smear or have halos): fontSize 20, readableFont, letterSpacing 0.03, contrastTarget 4.5, theme "original" (light text on black makes halos worse).
-- Glare / light sensitivity / migraine / photophobia: theme "warm-dark", dimImages 0.25, warmth 0.4, reduceMotion, hideClutter.
-- Glaucoma / tunnel vision: maxLineWidth, focusColumn 45, unpinSticky, bigCursor, offscreenAlerts, alertMode "outside-view", viewRadius 300.
-- Macular degeneration / blind spot in the middle: fontSize 28, theme "light", lens, crosshair, offscreenAlerts, alertMode "all", speakAlerts, focusColumn 40.
-- Diabetic retinopathy / patchy vision: fontSize 22, contrastTarget 7, readableFont, lens, offscreenAlerts, speakAlerts.
-- Colour blindness: colorBlind (type they say, else "red-green"), recolorText, recolorImages, colorCues.
-- Dyslexia: readableFont, lineHeight 1.8, letterSpacing 0.05, wordSpacing 0.15, maxLineWidth, theme "light".
-- Low vision (general): fontSize 24, lineHeight 1.5, readableFont, contrastTarget 7, underlineLinks, focusRing, bigTargets, enlargeImages, offscreenAlerts.
-Anything not listed: think about what the person actually sees (what makes it worse: brightness, small text, motion, clutter, colour) and choose settings that help THAT symptom. Don't default to the general low-vision setup.
+With mode "new", also give "condition": the condition or symptom in a few words (e.g. "floaters", "presbyopia", "keratoconus"). ClearView will research it and design a setup, so your own "changes" are only a quick first guess.
 Small tweaks: "bigger" text -> fontSize +4; "too bright" -> theme "warm-dark".
 In "message" for mode "new", say in plain words what you set up and why it helps their condition.
 If something truly can't be done in a browser page (for example changing what the website's server sends), say so kindly in "message".`;
+
+const DESIGN_SYSTEM = `You are ClearView's accessibility designer. A person told you about their eyes. You have research about their condition.
+Design a ClearView setup made for THIS condition, from what the research says they see, what makes it worse and what helps. Don't copy a generic low-vision setup: every choice must follow from the research.
+
+Tools:
+1. "changes": the COMPLETE setup (ClearView starts from a clean page and applies only these). Settings:
+${Object.entries(REMODEL_KEYS).map(([k, v]) => `   - ${k}: ${v}`).join("\n")}
+2. "css": extra CSS for this site when the settings can't express something the research calls for. End every declaration with !important. Never hide html, body or main. No @import, no url() except data:. Under 2000 characters. Usually "".
+
+Safety: text must stay readable (no tiny text, no low contrast, no hidden content).
+
+Reply with JSON only:
+{"label": "short setup name, e.g. Floaters", "learned": ["2-3 short plain sentences: what this condition does and what makes it worse on screens"], "did": ["3-6 short plain items: each change and why it helps"], "changes": {...}, "css": "", "scope": "site", "message": "one friendly sentence", "tip": ""}
+Plain words only: no setting names, no CSS, no medical jargon.`;
 
 /* ---- Custom CSS from free mode: stored per site or everywhere, with undo ---- */
 
@@ -278,7 +348,41 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-async function aiRemodel({ request, page }) {
+function progress(tabId, text) {
+  if (tabId != null) chrome.tabs.sendMessage(tabId, { type: "cv-remodel-progress", text }).catch(() => {});
+  chrome.runtime.sendMessage({ type: "cv-remodel-progress", text }).catch(() => {});
+}
+
+/** Research the condition, then design a setup for it. Null if it couldn't. */
+async function designForCondition(condition, request, page, tabId) {
+  progress(tabId, `🔎 Researching ${condition}…`);
+  const research = await researchCondition(condition, request);
+  progress(tabId, "🎨 Designing your page…");
+  const messages = [
+    { role: "system", content: DESIGN_SYSTEM },
+    {
+      role: "user",
+      content: JSON.stringify({
+        request: String(request).slice(0, 1000),
+        condition,
+        research: research.text || "(no research available: use what you know about this condition)",
+        page: { host: (page && page.host) || "", title: (page && page.title) || "" }
+      })
+    }
+  ];
+  let out;
+  try {
+    out = await callOpenAI(messages, { model: DESIGN_MODEL, effort: "medium", timeout: RESEARCH_TIMEOUT_MS });
+  } catch (e) {
+    if (e.code !== "NO_MODEL") throw e;
+    out = await callOpenAI(messages, { timeout: RESEARCH_TIMEOUT_MS }); // their own model
+  }
+  if (!out || !out.changes || typeof out.changes !== "object") return null;
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).slice(0, 6).map((x) => x.slice(0, 200)) : []);
+  return { ...out, mode: "new", label: out.label || condition, learned: list(out.learned), did: list(out.did), searched: research.searched };
+}
+
+async function aiRemodel({ request, page }, tabId) {
   const { profile: stored } = await chrome.storage.sync.get("profile");
   const profile = CV.sanitizeProfile(stored);
   const host = (page && page.host) || "";
@@ -312,6 +416,18 @@ async function aiRemodel({ request, page }) {
   let out = await callOpenAI(messages);
   let { ch: changes, css } = read(out);
   // It did nothing for what looks like a real request: ask once more, firmly.
+  // They described an eye condition: research it and design for it.
+  if (out && out.mode === "new") {
+    const condition = String(out.condition || out.label || request).slice(0, 60);
+    const designed = await designForCondition(condition, request, page, tabId).catch((e) => {
+      if (e instanceof UserError && e.code === "NO_KEY") throw e;
+      return null; // keep the quick first guess
+    });
+    if (designed) {
+      out = designed;
+      ({ ch: changes, css } = read(designed));
+    }
+  }
   if (!Object.keys(changes).length && !css && !/I can only change how pages look/i.test((out && out.message) || "")) {
     const again = await callOpenAI([
       ...messages,
@@ -363,6 +479,9 @@ async function aiRemodel({ request, page }) {
     ok: true,
     message: `${out.message || "Done."} (${seconds} s)`,
     tip: (out && typeof out.tip === "string" && out.tip) || "",
+    learned: (out && out.learned) || [],
+    did: (out && out.did) || [],
+    researched: Boolean(out && out.searched),
     css: Boolean(css),
     ruleId: entry.rule ? entry.rule.id : null,
     scope,
@@ -466,7 +585,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case "cv-zoom":
       return respond(setZoom(msg, sender), sendResponse);
     case "cv-ai-remodel":
-      return respond(aiRemodel(msg), sendResponse);
+      return respond(aiRemodel(msg, sender.tab ? sender.tab.id : null), sendResponse);
     case "cv-undo":
       return respond(undoRemodel(), sendResponse);
     case "cv-clear-custom":

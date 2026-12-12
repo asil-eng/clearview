@@ -111,6 +111,21 @@
       msg.append(p);
     };
     add(res.message || "Done.");
+    const section = (title, items) => {
+      if (!items || !items.length) return;
+      add(title, true);
+      const ul = document.createElement("ul");
+      ul.style.margin = "0 0 8px";
+      ul.style.paddingLeft = "20px";
+      for (const t of items) {
+        const li = document.createElement("li");
+        li.textContent = t;
+        ul.append(li);
+      }
+      msg.append(ul);
+    };
+    section(res.researched ? "🔎 What I learned (from the web)" : "🔎 What I learned", res.learned);
+    section("🎨 What I changed", res.did);
     if (res.tip) add(`💡 ${res.tip}`);
     if (res.warning) add(`⚠️ ${res.warning}`, true);
     if (res.ruleId) add(res.scope === "everywhere" ? "Applies on every website." : `Applies on ${host} only.`);
@@ -140,7 +155,12 @@
     msg.className = "msg";
     msg.textContent = "Working on it…";
     $("ask-btn").disabled = true;
+    const onProgress = (m) => {
+      if (m && m.type === "cv-remodel-progress") msg.textContent = m.text;
+    };
+    chrome.runtime.onMessage.addListener(onProgress);
     const res = await remodel(text);
+    chrome.runtime.onMessage.removeListener(onProgress);
     $("ask-btn").disabled = false;
     showResult(res);
   });
