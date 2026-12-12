@@ -336,6 +336,8 @@
       enabled: true,
       showLauncher: prev.showLauncher !== false,
       colorBlind: prev.colorBlind || "none",
+      blockAds: prev.blockAds !== false,
+      closePopups: prev.closePopups !== false,
       conditions: prev.conditions || []
     };
     // Same order every time, whatever order they were picked in.

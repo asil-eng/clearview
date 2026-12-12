@@ -36,6 +36,11 @@
     $("site").textContent = `On this site (${host}): ${siteOn ? "ON" : "OFF"}`;
     $("site").setAttribute("aria-pressed", String(siteOn));
 
+    $("ads").textContent = `🚫 Block ads: ${profile.blockAds ? "ON" : "OFF"}`;
+    $("ads").setAttribute("aria-pressed", String(profile.blockAds));
+    $("popups").textContent = `🪟 Close pop-ups: ${profile.closePopups ? "ON" : "OFF"}`;
+    $("popups").setAttribute("aria-pressed", String(profile.closePopups));
+
     const theme = $("theme");
     if (!theme.options.length) {
       for (const [key, t] of Object.entries(CV.THEMES)) theme.append(new Option(t.name, key));
@@ -65,6 +70,9 @@
     const list = disabledSites.includes(host) ? disabledSites.filter((s) => s !== host) : disabledSites.concat(host);
     chrome.storage.sync.set({ disabledSites: list });
   });
+
+  $("ads").addEventListener("click", () => save(Object.assign({}, profile, { blockAds: !profile.blockAds })));
+  $("popups").addEventListener("click", () => save(Object.assign({}, profile, { closePopups: !profile.closePopups })));
 
   $("smaller").addEventListener("click", () => change({ fontSize: Math.max(14, (profile.fontSize || 16) - 2) }));
   $("bigger").addEventListener("click", () => change({ fontSize: Math.min(48, (profile.fontSize || 16) + 2) }));

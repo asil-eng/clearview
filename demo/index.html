@@ -143,5 +143,36 @@
       });
     });
   </script>
+  <!-- A real ad network tag (blocked by ClearView) and a Google ad box -->
+  <ins class="adsbygoogle" style="display:block;background:#fffbe6;border:1px dashed #e5d38a;color:#c9b45a;padding:20px;margin:16px;font-size:11px">Advertisement</ins>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+  <!-- Cookie banner, like most sites -->
+  <div id="cookie-bar" style="position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#222;color:#ddd;padding:14px 20px;font-size:12px;display:flex;gap:12px;align-items:center;justify-content:center">
+    We use cookies to improve your experience and show personalised ads.
+    <button onclick="this.parentNode.remove()" style="background:#4caf50;color:#fff;border:0;padding:6px 12px">Accept all</button>
+    <button onclick="this.parentNode.remove()" style="background:none;color:#aaa;border:1px solid #666;padding:6px 12px">Reject all</button>
+  </div>
+
+  <!-- Newsletter pop-up that appears by itself after a moment -->
+  <div id="nl-backdrop" hidden style="position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55)"></div>
+  <div id="nl" hidden style="position:fixed;z-index:9600;top:50%;left:50%;transform:translate(-50%,-50%);width:420px;background:#fff;padding:28px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.4);font-size:13px;color:#999">
+    <button id="nl-x" aria-label="Close" style="position:absolute;right:10px;top:8px;border:0;background:none;font-size:20px;color:#ccc">×</button>
+    <h3 style="margin:0 0 8px;color:#bbb">Get 10% off your first order!</h3>
+    <p>Join our newsletter for weekly deals.</p>
+    <input placeholder="Your email" style="width:100%;padding:8px">
+  </div>
+  <script>
+    setTimeout(function () {
+      document.getElementById("nl").hidden = false;
+      document.getElementById("nl-backdrop").hidden = false;
+      document.documentElement.style.overflow = "hidden";
+    }, 1500);
+    document.getElementById("nl-x").onclick = function () {
+      document.getElementById("nl").hidden = true;
+      document.getElementById("nl-backdrop").hidden = true;
+      document.documentElement.style.overflow = "";
+    };
+  </script>
 </body>
 </html>

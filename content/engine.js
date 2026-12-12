@@ -165,13 +165,15 @@
       );
     }
 
-    if (p.hideClutter) {
+    if (p.hideClutter || p.blockAds) {
       out.push(
         `${B} :is(ins.adsbygoogle, [id^="google_ads"], [id^="div-gpt-ad"], [data-google-query-id], [data-ad-slot], [data-ad-unit], ` +
           `[data-adunit], .ad-container, .ad-slot, .ad-banner, .advertisement, [class*="advert" i], [id*="advert" i], ` +
           `[aria-label="advertisement" i], [aria-label="ads" i], [id*="taboola" i], [class*="taboola" i], ` +
           `[id*="outbrain" i], [class*="outbrain" i], iframe[src*="doubleclick"], iframe[src*="googlesyndication"], ` +
-          `iframe[src*="adservice"], iframe[id^="google_ads"]) { display: none !important; }`
+          `iframe[src*="adservice"], iframe[id^="google_ads"], iframe[src*="amazon-adsystem"], iframe[src*="adnxs"], ` +
+          `[id^="ad-slot" i], [class*="ad-slot" i], [id*="sponsored-ad" i], .adsbox, .ad-wrapper, .ad-unit, .adunit, ` +
+          `amp-ad, amp-embed[type="taboola"], [data-testid="ad"], [data-ad], [data-ad-client]) { display: none !important; }`
       );
     }
 

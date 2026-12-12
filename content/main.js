@@ -32,11 +32,14 @@
       CV.magnifier.start(profile);
       CV.lens.start(profile);
       CV.speech.setRate(profile.speechRate || 1);
+      if (profile.closePopups) CV.popups.start();
+      else CV.popups.stop();
     } else {
       CV.alerts.stop();
       CV.magnifier.stop();
       CV.lens.stop();
       CV.speech.stop();
+      CV.popups.stop();
     }
     const showUi = profile.enabled;
     const mountUi = () => {

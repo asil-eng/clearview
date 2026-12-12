@@ -42,6 +42,8 @@
     bigTargets: false,
     bigCursor: false,
     hideClutter: false,
+    blockAds: true, // block ad networks and hide ad boxes whenever ClearView is on
+    closePopups: true, // close cookie banners, sign-up boxes and other pop-ups
     unpinSticky: false,
     reduceMotion: false,
     enlargeImages: false,
@@ -256,6 +258,8 @@
         p.bigTargets ||
         p.bigCursor ||
         p.hideClutter ||
+        p.blockAds ||
+        p.closePopups ||
         p.unpinSticky ||
         p.reduceMotion ||
         p.enlargeImages ||

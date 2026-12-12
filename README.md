@@ -25,6 +25,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
 
 ## What it does on every page
 
+- **No ads, no pop-ups (on whenever ClearView is on):** ad networks are blocked before they load (Chrome's declarativeNetRequest, about 50 ad domains) and leftover ad boxes are hidden. Cookie banners, newsletter and sign-up boxes and other pop-ups the site shows by itself are closed with their own Reject or Close button (or hidden if they have none), their dark backdrop goes, and scrolling works again. Pop-ups you open yourself stay open. Both can be switched off in the popup or Settings, and both stop on sites where ClearView is off.
 - **Bigger, clearer text:** raises small text to your minimum size, switches to the readable Atkinson Hyperlegible font, and adds more space between lines, letters and words.
 - **Contrast:** measures each piece of text against its real background and darkens or lightens it to WCAG 4.5:1 or 7:1. Or it switches the page to black on cream, light on dark, or yellow on black.
 - **Easier to use:** underlined links, bigger buttons and checkboxes, a big mouse pointer, a strong keyboard focus outline, no ads, no sticky headers, no animations.

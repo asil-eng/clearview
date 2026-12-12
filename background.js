@@ -28,6 +28,33 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
 });
 
+/* ---------------- Ad blocking (network) ---------------- */
+
+/**
+ * Ad networks are blocked while ClearView is on and "Block ads" is set,
+ * except on sites the user switched ClearView off for.
+ */
+async function syncAdBlocking() {
+  const { profile, disabledSites } = await chrome.storage.sync.get(["profile", "disabledSites"]);
+  const p = CV.sanitizeProfile(profile);
+  const on = p.enabled && p.blockAds;
+  await chrome.declarativeNetRequest
+    .updateEnabledRulesets(on ? { enableRulesetIds: ["ads"] } : { disableRulesetIds: ["ads"] })
+    .catch(() => {});
+  const sites = (Array.isArray(disabledSites) ? disabledSites : []).filter((h) => /^[a-z0-9.-]+$/i.test(h)).slice(0, 200);
+  const old = await chrome.declarativeNetRequest.getDynamicRules().catch(() => []);
+  const addRules = sites.length
+    ? [{ id: 1, priority: 10, action: { type: "allowAllRequests" }, condition: { requestDomains: sites, resourceTypes: ["main_frame", "sub_frame"] } }]
+    : [];
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old.map((r) => r.id), addRules }).catch(() => {});
+}
+
+chrome.runtime.onStartup.addListener(syncAdBlocking);
+chrome.runtime.onInstalled.addListener(() => setTimeout(syncAdBlocking, 500));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && (changes.profile || changes.disabledSites)) syncAdBlocking();
+});
+
 /* ---------------- USER stylesheet ---------------- */
 
 const cssChains = new Map();
@@ -239,7 +266,9 @@ const REMODEL_KEYS = {
   focusRing: "boolean: big bright outline around whatever the keyboard is on",
   bigTargets: "boolean: make buttons, fields and checkboxes bigger and easier to click",
   bigCursor: "boolean: large mouse pointer",
-  hideClutter: "boolean: hide ads",
+  hideClutter: "boolean: hide ads (same as blockAds)",
+  blockAds: "boolean: block ads (on by default)",
+  closePopups: "boolean: automatically close cookie banners, newsletter/sign-up boxes and other pop-ups (on by default)",
   unpinSticky: "boolean: stop headers/banners from sticking to the screen while scrolling",
   reduceMotion: "boolean: stop animations and autoplaying video",
   enlargeImages: "boolean: show an Enlarge button on pictures",
@@ -478,7 +507,14 @@ async function aiRemodel({ request, page }, tabId) {
     if (out && out.mode === "new") {
       // A fresh setup made for the condition they described: nothing kept from presets.
       next = CV.applyChanges(
-        { ...CV.DEFAULT_PROFILE, enabled: true, showLauncher: profile.showLauncher, speechRate: profile.speechRate },
+        {
+          ...CV.DEFAULT_PROFILE,
+          enabled: true,
+          showLauncher: profile.showLauncher,
+          speechRate: profile.speechRate,
+          blockAds: profile.blockAds,
+          closePopups: profile.closePopups
+        },
         changes
       );
       next.source = "custom";
