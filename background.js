@@ -190,52 +190,164 @@ const REMODEL_KEYS = {
   colorCues: "boolean: add ✔ ✖ ▲ ▼ symbols wherever colour alone carries meaning"
 };
 
-const REMODEL_SYSTEM = `You are ClearView's accessibility designer. ClearView redesigns websites for people with low vision or colour blindness.
-The user describes what they need in plain words. Turn it into changes to their display profile.
+const REMODEL_SYSTEM = `You are ClearView's designer. ClearView changes how websites look for people with low vision, colour blindness and other needs.
+The user asks for a change in plain words. Do what they ask: it is their browser and their choice. Never refuse a request about how pages look.
 
-Settings you can change (only these):
-${Object.entries(REMODEL_KEYS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
+You have two tools:
+1. "changes": ClearView settings. Use these when the request matches one:
+${Object.entries(REMODEL_KEYS).map(([k, v]) => `   - ${k}: ${v}`).join("\n")}
+2. "css": CSS added to the page, for anything the settings can't do (centring text, colours of specific parts, hiding things, fonts, borders, layout...).
+   - End EVERY declaration with !important.
+   - Prefer robust selectors: element names, semantic tags (header, nav, main, article, aside, footer, h1-h6, p, a, button, img), [role=...], and ids/classes from the page outline.
+   - Never hide the whole page (html, body, main). No @import. No url() except data: URLs. Under 3000 characters.
 
-Rules:
-- Reply with JSON only: {"changes": {...}, "message": "..."}.
-- "changes" holds only the settings that should change.
-- "message" is one or two short, friendly sentences in plain words telling the user what you changed. Do not mention setting names.
-- "Too bright", "hurts my eyes", "glare", "migraine" usually means theme "warm-dark", dimImages about 0.2, warmth about 0.4 and reduceMotion. "Can't see the text" means bigger text and stronger contrast.
-- Never make text smaller than 14px or remove contrast protection.
-- "I only see straight ahead", "tunnel vision", "glaucoma" means maxLineWidth on, focusColumn about 45, unpinSticky, alertMode "outside-view", viewRadius about 300, bigCursor.
-- "Blind spot in the middle", "macular degeneration", "the word I look at disappears" means very large text (fontSize 28+), lens on, crosshair on, speakAlerts on.
-- "Read it to me" means hoverSpeak on and speakAlerts on (and mention Alt+Shift+S reads the whole page).
-- "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on. "Still can't see it" means raise cvdStrength by 0.5.
-- If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;
+Reply with JSON only:
+{"changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
+- "changes": only settings that should change ({} if none).
+- "css": "" if not needed.
+- "scope": "everywhere" when the CSS is a general preference that makes sense on every site (e.g. "centre all text", "make links red", "hide images"); "site" when it targets this website's own parts (its ids/classes).
+- "message": one or two short, friendly sentences in plain words saying what you changed. Don't mention setting names or CSS.
+- "tip": only if the change may make reading harder for someone with low vision (centred or justified text, thin or decorative fonts, low contrast, tiny text, all caps, hiding labels): one short gentle sentence ending with "Say undo if it doesn't help." Otherwise "".
+
+Hints: "too bright", "glare", "migraine" -> theme "warm-dark", dimImages ~0.2, warmth ~0.4. "Bigger" text -> fontSize +4. "I can't tell red from green" -> colorBlind "red-green" with recolorText, recolorImages, colorCues. "Tunnel vision" -> maxLineWidth, focusColumn ~45, alertMode "outside-view". "Blind spot in the middle" -> fontSize 28+, lens, crosshair, speakAlerts.
+If something truly can't be done in a browser page (for example changing what the website's server sends), say so kindly in "message".`;
+
+/* ---- Custom CSS from free mode: stored per site or everywhere, with undo ---- */
+
+const HISTORY_MAX = 30;
+
+async function getCustom() {
+  const { customRules, remodelHistory } = await chrome.storage.local.get(["customRules", "remodelHistory"]);
+  return {
+    rules: customRules && typeof customRules === "object" ? { everywhere: customRules.everywhere || [], sites: customRules.sites || {} } : { everywhere: [], sites: {} },
+    history: Array.isArray(remodelHistory) ? remodelHistory : []
+  };
+}
+
+function saveCustom(rules, history) {
+  return chrome.storage.local.set({ customRules: rules, remodelHistory: history.slice(-HISTORY_MAX) });
+}
+
+/** Makes AI-written CSS safe to insert and makes every rule win. */
+function cleanCss(css) {
+  let c = String(css || "").slice(0, 6000);
+  c = c
+    .replace(/<\/?style[^>]*>/gi, "")
+    .replace(/@import[^;]*;?/gi, "")
+    .replace(/url\(\s*(['"]?)(?!data:)[^)]*\)/gi, "none")
+    .replace(/expression\s*\(/gi, "")
+    .replace(/javascript:/gi, "");
+  // Never touch ClearView's own panel.
+  c = c.replace(/[^{}]*clearview[^{}]*\{[^}]*\}/gi, "");
+  if ((c.match(/\{/g) || []).length !== (c.match(/\}/g) || []).length) return "";
+  // Add !important where the AI forgot it.
+  c = c.replace(/([^;{}]+:[^;{}]+?)(\s*)(;|\})/g, (m, decl, sp, end) =>
+    /!important/i.test(decl) || /^\s*@/.test(decl) ? m : `${decl.trimEnd()} !important${end}`
+  );
+  return c.trim();
+}
+
+function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
 
 async function aiRemodel({ request, page }) {
   const { profile: stored } = await chrome.storage.sync.get("profile");
   const profile = CV.sanitizeProfile(stored);
+  const host = (page && page.host) || "";
   const current = {};
   for (const k of Object.keys(REMODEL_KEYS)) current[k] = profile[k];
   const out = await callOpenAI([
     { role: "system", content: REMODEL_SYSTEM },
     {
       role: "user",
-      content: JSON.stringify({ currentSettings: current, page: page || {}, request: String(request).slice(0, 1000) })
+      content: JSON.stringify({
+        request: String(request).slice(0, 1000),
+        currentSettings: current,
+        page: { host, title: (page && page.title) || "", outline: String((page && page.outline) || "").slice(0, 3000) }
+      })
     }
   ]);
+  const seconds = (lastAiMs / 1000).toFixed(1);
   const changes = {};
   if (out && out.changes && typeof out.changes === "object") {
     for (const k of Object.keys(REMODEL_KEYS)) if (k in out.changes) changes[k] = out.changes[k];
   }
-  if (!Object.keys(changes).length) {
-    return { ok: true, message: (out && out.message) || "I didn't change anything. Try describing what is hard to see." };
+  const css = cleanCss(out && out.css);
+  if (!Object.keys(changes).length && !css) {
+    return { ok: true, message: `${(out && out.message) || "I didn't change anything. Try saying it another way."} (${seconds} s)` };
   }
-  let next = CV.applyChanges(profile, changes);
-  // Code, not the AI, has the last word on readability.
-  if (next.theme === "original" && next.contrastTarget < 4.5) next.contrastTarget = 4.5;
-  if (next.fontSize && next.fontSize < 14) next.fontSize = 14;
-  const base = profile.source === "none" ? "" : profile.label.replace(/ \+ your changes$| \(adjusted\)$/, "");
-  next.label = base ? `${base} + your changes` : "Your custom setup";
-  if (profile.source === "none") next.source = "custom";
-  await chrome.storage.sync.set({ profile: next });
-  return { ok: true, message: `${out.message || "Done."} (${(lastAiMs / 1000).toFixed(1)} s)`, changes, ms: lastAiMs };
+
+  const entry = { request: String(request).slice(0, 200), at: Date.now() };
+  if (Object.keys(changes).length) {
+    // The user's choice wins; the ranges in sanitizeProfile only stop broken values.
+    const next = CV.applyChanges(profile, changes);
+    const base = profile.source === "none" ? "" : profile.label.replace(/ \+ your changes$| \(adjusted\)$/, "");
+    next.label = base ? `${base} + your changes` : "Your custom setup";
+    if (profile.source === "none") next.source = "custom";
+    entry.profileBefore = profile;
+    await chrome.storage.sync.set({ profile: next });
+  }
+  const { rules, history } = await getCustom();
+  let scope = null;
+  if (css) {
+    scope = out.scope === "everywhere" || !host ? "everywhere" : "site";
+    const rule = { id: newId(), request: entry.request, css, at: entry.at };
+    if (scope === "everywhere") rules.everywhere.push(rule);
+    else (rules.sites[host] = rules.sites[host] || []).push(rule);
+    entry.rule = { id: rule.id, scope, host };
+  }
+  history.push(entry);
+  await saveCustom(rules, history);
+  return {
+    ok: true,
+    message: `${out.message || "Done."} (${seconds} s)`,
+    tip: (out && typeof out.tip === "string" && out.tip) || "",
+    css: Boolean(css),
+    ruleId: entry.rule ? entry.rule.id : null,
+    scope,
+    changes
+  };
+}
+
+function removeRule(rules, id) {
+  rules.everywhere = rules.everywhere.filter((r) => r.id !== id);
+  for (const h of Object.keys(rules.sites)) {
+    rules.sites[h] = rules.sites[h].filter((r) => r.id !== id);
+    if (!rules.sites[h].length) delete rules.sites[h];
+  }
+}
+
+async function undoRemodel() {
+  const { rules, history } = await getCustom();
+  const last = history.pop();
+  if (!last) return { ok: true, message: "Nothing to undo." };
+  if (last.rule) removeRule(rules, last.rule.id);
+  if (last.profileBefore) await chrome.storage.sync.set({ profile: CV.sanitizeProfile(last.profileBefore) });
+  await saveCustom(rules, history);
+  return { ok: true, message: `Undone: "${last.request}".` };
+}
+
+async function clearCustom({ host }) {
+  const { rules, history } = await getCustom();
+  const count = rules.everywhere.length + (host && rules.sites[host] ? rules.sites[host].length : 0);
+  rules.everywhere = [];
+  if (host) delete rules.sites[host];
+  await saveCustom(rules, history.filter((h) => !h.rule || (h.rule.scope === "site" && h.rule.host !== host)));
+  return { ok: true, message: count ? `Removed ${count} custom change${count === 1 ? "" : "s"}.` : "There were no custom changes here." };
+}
+
+async function setRuleScope({ id, scope, host }) {
+  const { rules, history } = await getCustom();
+  const all = [...rules.everywhere, ...Object.values(rules.sites).flat()];
+  const rule = all.find((r) => r.id === id);
+  if (!rule) return { ok: false, error: "That change no longer exists." };
+  removeRule(rules, id);
+  if (scope === "everywhere" || !host) rules.everywhere.push(rule);
+  else (rules.sites[host] = rules.sites[host] || []).push(rule);
+  for (const h of history) if (h.rule && h.rule.id === id) h.rule = { id, scope: scope === "everywhere" || !host ? "everywhere" : "site", host };
+  await saveCustom(rules, history);
+  return { ok: true, scope: scope === "everywhere" || !host ? "everywhere" : "site" };
 }
 
 const FIND_SYSTEM = `You help a person with low vision find something on a web page.
@@ -289,6 +401,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return respond(setZoom(msg, sender), sendResponse);
     case "cv-ai-remodel":
       return respond(aiRemodel(msg), sendResponse);
+    case "cv-undo":
+      return respond(undoRemodel(), sendResponse);
+    case "cv-clear-custom":
+      return respond(clearCustom(msg), sendResponse);
+    case "cv-rule-scope":
+      return respond(setRuleScope(msg), sendResponse);
     case "cv-ai-find":
       return respond(aiFind(msg), sendResponse);
     case "cv-test-key":

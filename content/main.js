@@ -15,9 +15,17 @@
     return !disabledSites.includes(site);
   }
 
+  let customRules = { everywhere: [], sites: {} };
+
+  /** Free-mode CSS for this site: every-site rules first, then this site's. */
+  function customCss() {
+    const rules = [...(customRules.everywhere || []), ...((customRules.sites || {})[site] || [])];
+    return rules.map((r) => r.css).join("\n");
+  }
+
   function apply() {
     const on = profile.enabled && siteOn();
-    if (on) CV.engine.apply(profile);
+    if (on) CV.engine.apply(profile, customCss());
     else CV.engine.remove();
     if (on) {
       CV.alerts.start(profile);
@@ -52,8 +60,10 @@
 
   async function load() {
     const data = await chrome.storage.sync.get(["profile", "disabledSites"]);
+    const local = await chrome.storage.local.get("customRules");
     profile = CV.sanitizeProfile(data.profile);
     disabledSites = Array.isArray(data.disabledSites) ? data.disabledSites : [];
+    if (local.customRules) customRules = local.customRules;
     apply();
   }
 
@@ -96,6 +106,11 @@
   };
 
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.customRules) {
+      customRules = changes.customRules.newValue || { everywhere: [], sites: {} };
+      apply();
+      return;
+    }
     if (area !== "sync") return;
     if (changes.profile) profile = CV.sanitizeProfile(changes.profile.newValue);
     if (changes.disabledSites) disabledSites = changes.disabledSites.newValue || [];

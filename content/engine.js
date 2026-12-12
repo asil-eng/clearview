@@ -779,10 +779,13 @@
     updateFilters();
   }
 
-  function apply(p) {
+  /** Applies a profile, plus the user's own custom CSS (free mode) if any. */
+  function apply(p, customCss) {
     teardown();
+    const extra = customCss ? `\n/* Your custom changes */\n${customCss}` : "";
     if (!p || !CV.isProfileActive(p)) {
       setZoom(1);
+      if (extra) setStylesheet(extra);
       return;
     }
     profile = p;
@@ -793,7 +796,7 @@
     // Measure the page only once the new stylesheet is in and the old
     // changes have finished undoing (short transitions can still be running),
     // otherwise we would read the previous setup's sizes and colours.
-    setStylesheet(buildCSS(p)).then(() =>
+    setStylesheet(buildCSS(p) + extra).then(() =>
       setTimeout(
         () =>
           whenBody(() => {

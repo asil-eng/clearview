@@ -206,6 +206,46 @@
     keyMsg("Key removed from this browser.", "ok");
   });
 
+  /* ---- Custom changes (free mode) ---- */
+
+  async function renderCustom() {
+    const { customRules } = await chrome.storage.local.get("customRules");
+    const rules = customRules || { everywhere: [], sites: {} };
+    const items = [
+      ...(rules.everywhere || []).map((r) => ({ r, where: "Every website" })),
+      ...Object.entries(rules.sites || {}).flatMap(([site, list]) => list.map((r) => ({ r, where: site })))
+    ];
+    const list = $("custom");
+    list.textContent = "";
+    for (const { r, where } of items) {
+      const li = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = `"${r.request}" · ${where}`;
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.type = "button";
+      btn.textContent = "Remove";
+      btn.setAttribute("aria-label", `Remove the change "${r.request}"`);
+      btn.addEventListener("click", async () => {
+        const { customRules: cur } = await chrome.storage.local.get("customRules");
+        const next = { everywhere: (cur.everywhere || []).filter((x) => x.id !== r.id), sites: {} };
+        for (const [site, l] of Object.entries(cur.sites || {})) {
+          const kept = l.filter((x) => x.id !== r.id);
+          if (kept.length) next.sites[site] = kept;
+        }
+        await chrome.storage.local.set({ customRules: next });
+      });
+      li.append(text, btn);
+      list.append(li);
+    }
+    $("no-custom").hidden = items.length > 0;
+    $("clear-all-custom").hidden = items.length === 0;
+  }
+
+  $("clear-all-custom").addEventListener("click", () =>
+    chrome.storage.local.set({ customRules: { everywhere: [], sites: {} }, remodelHistory: [] })
+  );
+
   /* ---- More ---- */
 
   $("test").addEventListener("click", () => (location.href = chrome.runtime.getURL("test/vision-test.html")));
@@ -222,9 +262,11 @@
 
   chrome.storage.onChanged.addListener((c, area) => {
     if (area === "sync" && (c.profile || c.disabledSites)) load();
+    if (area === "local" && c.customRules) renderCustom();
   });
 
   buildControls();
   load();
   loadKey();
+  renderCustom();
 })();

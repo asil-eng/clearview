@@ -87,7 +87,51 @@
     );
   });
 
-  $("ask-form").addEventListener("submit", (e) => {
+  let tabId = null;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    tabId = tab ? tab.id : null;
+  } catch (e) {}
+
+  function showResult(res) {
+    const msg = $("ask-msg");
+    msg.hidden = false;
+    msg.textContent = "";
+    if (!res || !res.ok) {
+      msg.className = "msg error";
+      msg.textContent = (res && res.error) || "Something went wrong. Please try again.";
+      return;
+    }
+    msg.className = res.warning ? "msg error" : "msg ok";
+    const add = (text, bold) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      p.style.margin = "0 0 6px";
+      if (bold) p.style.fontWeight = "700";
+      msg.append(p);
+    };
+    add(res.message || "Done.");
+    if (res.tip) add(`💡 ${res.tip}`);
+    if (res.warning) add(`⚠️ ${res.warning}`, true);
+    if (res.ruleId) add(res.scope === "everywhere" ? "Applies on every website." : `Applies on ${host} only.`);
+  }
+
+  /** Ask through the page (so the AI sees its outline); fall back to settings only. */
+  function remodel(request) {
+    return new Promise((resolve) => {
+      const viaBackground = () =>
+        chrome.runtime.sendMessage({ type: "cv-ai-remodel", request, page: { host } }, (res) =>
+          resolve(chrome.runtime.lastError ? null : res)
+        );
+      if (tabId == null || !host) return viaBackground();
+      chrome.tabs.sendMessage(tabId, { type: "cv-remodel", request }, (res) => {
+        if (chrome.runtime.lastError || !res) viaBackground();
+        else resolve(res);
+      });
+    });
+  }
+
+  $("ask-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = $("ask").value.trim();
     if (!text) return;
@@ -96,19 +140,17 @@
     msg.className = "msg";
     msg.textContent = "Working on it…";
     $("ask-btn").disabled = true;
-    chrome.runtime.sendMessage({ type: "cv-ai-remodel", request: text, page: { host } }, (res) => {
-      $("ask-btn").disabled = false;
-      if (chrome.runtime.lastError || !res) {
-        msg.className = "msg error";
-        msg.textContent = "Something went wrong. Please try again.";
-      } else if (!res.ok) {
-        msg.className = "msg error";
-        msg.textContent = res.error;
-      } else {
-        msg.className = "msg ok";
-        msg.textContent = res.message;
-      }
-    });
+    const res = await remodel(text);
+    $("ask-btn").disabled = false;
+    showResult(res);
+  });
+
+  $("undo-btn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "cv-undo" }, (res) => showResult(res && res.ok ? { ok: true, message: res.message } : res));
+  });
+
+  $("clear-custom").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "cv-clear-custom", host }, (res) => showResult(res && res.ok ? { ok: true, message: res.message } : res));
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {

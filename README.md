@@ -18,7 +18,7 @@ Other tools make websites *look* different. ClearView makes them *usable*: you c
    | 🎯 Tunnel Vision (Mild / Strong) | ✅ Built |
    | ⭕ Central Vision Loss (Mild / Strong) | ✅ Built |
 
-3. **Tell us what you need (AI).** Type or say something like "the text is too small and the page is too bright". The AI turns it into settings, and ClearView's code checks the result: text never goes below 14px, and contrast protection stays on.
+3. **Tell us what you need (AI, free mode).** Ask for anything, like "make the text bigger", "centre all the text", "make headings red" or "hide the sidebar". The AI uses ClearView's settings when they fit and writes its own page styles for everything else, using an outline of the page to target the right parts. It's the user's choice, so ClearView doesn't refuse; if a change might make reading harder it adds a short tip. Every change can be **undone** (↩ Undo) and applies to **this site or every site** (switch with one click). If a change hides the page or makes most text invisible, ClearView warns and offers Undo or Keep. All custom changes are listed in Settings, each with a Remove button.
 
 ## What it does on every page
 

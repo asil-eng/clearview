@@ -39,6 +39,7 @@
         "content/speech.js",
         "content/lens.js",
         "content/reader.js",
+        "content/remodel.js",
         "content/main.js"
       ]
     }

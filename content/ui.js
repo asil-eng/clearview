@@ -146,6 +146,17 @@
     .lens mark { background: #ffd400; color: #000; padding: 0 6px; border-radius: 6px; }
     .xh { position: fixed; z-index: 2147483645; pointer-events: none; background: #ffd400; box-shadow: 0 0 0 2px #000; }
 
+    .ask-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 2px solid #1b5e20; background: #eef7ee; }
+    .ask-result.warn { border-color: #b26a00; background: #fff4e0; }
+    .ask-result.error { border-color: #b00020; background: #fdecee; }
+    .ask-result p { margin: 0 0 8px; font-size: 18px; }
+    .ask-tip { color: #4a3b00; }
+    .ask-warn { font-weight: 700; color: #7a3d00; }
+    .ask-scope { font-size: 16px !important; color: #333; }
+    .cv.dark .ask-result { background: #2a2723; border-color: #9ccc65; }
+    .cv.dark .ask-result.warn { border-color: #f2bd6b; }
+    .cv.dark .ask-tip, .cv.dark .ask-warn, .cv.dark .ask-scope { color: #e9dfcf; }
+
     .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
       border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .zoom-btn[hidden] { display: none; }
@@ -283,6 +294,11 @@
     });
     els.askBtn = h("button", { class: "btn primary", type: "submit", text: "Remodel" });
     els.askMsg = h("p", { class: "msg", hidden: true, role: "status" });
+    els.askResult = h("div", { class: "ask-result", hidden: true, role: "status" });
+    els.askTools = h("div", { class: "row" }, [
+      h("button", { class: "btn", type: "button", text: "↩ Undo last change", onclick: undoLast }),
+      h("button", { class: "btn", type: "button", text: "🧹 Remove my custom changes", onclick: clearCustom })
+    ]);
     const askForm = h("form", {}, [
       h("div", { class: "field" }, [
         els.askInput,
@@ -320,6 +336,8 @@
         h("h2", { text: "Tell us what you need" }),
         askForm,
         els.askMsg,
+        els.askResult,
+        els.askTools,
         h("footer", {}, [
           h("button", {
             class: "btn",
@@ -363,24 +381,66 @@
     el.classList.toggle("error", Boolean(isError));
   }
 
-  function ask(text) {
+  async function ask(text) {
     text = (text || "").trim();
     if (!text) return;
     els.askBtn.disabled = true;
+    els.askResult.hidden = true;
     showMsg(els.askMsg, "Working on it…");
-    chrome.runtime.sendMessage(
-      { type: "cv-ai-remodel", request: text, page: { title: document.title, host: location.hostname } },
-      (res) => {
-        els.askBtn.disabled = false;
-        if (chrome.runtime.lastError || !res) {
-          showMsg(els.askMsg, "Could not reach ClearView. Try reloading the page.", true);
-        } else if (!res.ok) {
-          showMsg(els.askMsg, res.error, true);
-        } else {
-          showMsg(els.askMsg, res.message || "Done.");
-        }
-      }
-    );
+    const res = await CV.remodel.run(text);
+    els.askBtn.disabled = false;
+    showMsg(els.askMsg, "");
+    renderResult(res);
+  }
+
+  /** Shows what the AI did: message, tip, warning, where it applies, undo. */
+  function renderResult(res) {
+    const box = els.askResult;
+    box.textContent = "";
+    box.hidden = false;
+    if (!res || !res.ok) {
+      box.className = "ask-result error";
+      box.append(h("p", { text: (res && res.error) || "Something went wrong. Please try again." }));
+      return;
+    }
+    box.className = `ask-result${res.warning ? " warn" : ""}`;
+    box.append(h("p", { class: "ask-msg", text: res.message || "Done." }));
+    if (res.tip) box.append(h("p", { class: "ask-tip", text: `💡 ${res.tip}` }));
+    if (res.warning) box.append(h("p", { class: "ask-warn", text: `⚠️ ${res.warning}` }));
+    const row = h("div", { class: "row" });
+    if (res.css || (res.changes && Object.keys(res.changes).length)) {
+      row.append(h("button", { class: "btn primary", type: "button", text: "↩ Undo", onclick: undoLast }));
+      if (res.warning) row.append(h("button", { class: "btn", type: "button", text: "Keep it", onclick: () => (box.hidden = true) }));
+    }
+    if (res.ruleId) {
+      const everywhere = res.scope === "everywhere";
+      box.append(h("p", { class: "ask-scope", text: everywhere ? "Applies on every website." : `Applies on ${location.hostname} only.` }));
+      row.append(
+        h("button", {
+          class: "btn",
+          type: "button",
+          text: everywhere ? "Only this site" : "Use on every site",
+          onclick: async () => {
+            const r = await CV.remodel.setScope(res.ruleId, everywhere ? "site" : "everywhere");
+            if (r && r.ok) renderResult(Object.assign({}, res, { scope: r.scope }));
+          }
+        })
+      );
+    }
+    if (row.children.length) box.append(row);
+    box.scrollIntoView({ block: "nearest" });
+  }
+
+  async function undoLast() {
+    const r = await CV.remodel.undo();
+    els.askResult.hidden = true;
+    showMsg(els.askMsg, (r && (r.message || r.error)) || "Could not undo.");
+  }
+
+  async function clearCustom() {
+    const r = await CV.remodel.clear();
+    els.askResult.hidden = true;
+    showMsg(els.askMsg, (r && (r.message || r.error)) || "Could not remove them.");
   }
 
   function openPanel(section) {
