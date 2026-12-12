@@ -52,7 +52,8 @@
     showLauncher: true,
 
     // Colour blindness
-    colorBlind: "none", // none | red-green | blue-yellow | complete
+    colorBlind: "none", // none | red-green (green-weak) | red-weak | blue-yellow | complete
+    cvdStrength: 1.5, // 0.5-3: how strongly pictures are colour-corrected
     recolorText: false, // shift confusable colours in text, buttons, borders
     recolorImages: false, // colour-correction filter on pictures and charts
     colorCues: false, // add ✔ ✖ ▲ ▼ where colour alone carries meaning
@@ -108,7 +109,7 @@
     source: ["none", "preset", "test", "custom"],
     theme: Object.keys(THEMES),
     alertMode: ["offscreen", "all"],
-    colorBlind: ["none", "red-green", "blue-yellow", "complete"]
+    colorBlind: ["none", "red-green", "red-weak", "blue-yellow", "complete"]
   };
 
   const RANGES = {
@@ -117,7 +118,8 @@
     letterSpacing: [0, 0, 0, 0.15],
     wordSpacing: [0, 0, 0, 0.4],
     dimImages: [0, 0, 0, 0.6],
-    warmth: [0, 0, 0, 1]
+    warmth: [0, 0, 0, 1],
+    cvdStrength: [1.5, 0, 0.5, 3]
   };
 
   const CONDITIONS = [
@@ -203,7 +205,7 @@
         p.colorCues ||
         p.dimImages > 0 ||
         p.warmth > 0 ||
-        (p.colorBlind !== "none" && (p.recolorText || p.recolorImages)))
+        (p.colorBlind !== "none" && p.colorBlind !== "complete" && (p.recolorText || p.recolorImages)))
     );
   }
 

@@ -12,7 +12,8 @@
     { key: "alertMode", label: "Message alerts", options: [["offscreen", "Only when off screen"], ["all", "Every new message"]] },
     { key: "dimImages", label: "Dim pictures and videos", options: [[0, "No"], [0.15, "A little"], [0.3, "More"], [0.45, "A lot"]] },
     { key: "warmth", label: "Less blue light (warm tint)", options: [[0, "No"], [0.3, "A little"], [0.6, "More"], [0.9, "A lot"]] },
-    { key: "colorBlind", label: "Colour blindness", options: [["none", "None"], ["red-green", "Red-green"], ["blue-yellow", "Blue-yellow"], ["complete", "Little or no colour"]] }
+    { key: "colorBlind", label: "Colour blindness", options: [["none", "None"], ["red-green", "Red-green: green-weak"], ["red-weak", "Red-green: red-weak"], ["blue-yellow", "Blue-yellow"], ["complete", "Little or no colour"]] },
+    { key: "cvdStrength", label: "Colour correction strength", options: [[0.75, "Light (75%)"], [1, "Standard (100%)"], [1.5, "Medium (150%)"], [2, "Strong (200%)"], [2.5, "Stronger (250%)"], [3, "Strongest (300%)"]] }
   ];
 
   const CHECKS = [

@@ -34,7 +34,11 @@
         siteOn: siteOn(),
         host: site,
         showLauncher: profile.showLauncher,
-        dark: CV.isDarkTheme(profile)
+        dark: CV.isDarkTheme(profile),
+        cvd:
+          profile.recolorImages && (profile.colorBlind === "red-green" || profile.colorBlind === "red-weak")
+            ? { type: profile.colorBlind, strength: profile.cvdStrength }
+            : null
       });
     };
     if (document.body) mountUi();
@@ -63,6 +67,19 @@
           label
         })
       );
+    },
+    adjustCvd(delta) {
+      saveProfile(Object.assign({}, profile, { cvdStrength: Math.max(0.5, Math.min(3, (profile.cvdStrength || 1.5) + delta)) }));
+    },
+    toggleCvdType() {
+      const type = profile.colorBlind === "red-weak" ? "red-green" : "red-weak";
+      const label = profile.source === "preset" && /^Colour Blind/.test(profile.label)
+        ? `Colour Blind · ${type === "red-weak" ? "Red-weak" : "Green-weak"}`
+        : profile.label;
+      const presets = profile.source === "preset" && profile.presets[0] && profile.presets[0].id === "colour-blind"
+        ? [{ id: "colour-blind", level: type }]
+        : profile.presets;
+      saveProfile(Object.assign({}, profile, { colorBlind: type, label, presets }));
     },
     async toggleSite() {
       const list = siteOn() ? disabledSites.concat(site) : disabledSites.filter((s) => s !== site);

@@ -123,7 +123,8 @@ const REMODEL_KEYS = {
   alertMode: "'offscreen' (only alert for messages out of view) or 'all' (alert for every new message)",
   speakAlerts: "boolean: read those alerts aloud automatically",
   showLauncher: "boolean: show the round ClearView button on pages",
-  colorBlind: "'none', 'red-green' (most common: reds and greens look alike), 'blue-yellow', or 'complete' (little or no colour)",
+  colorBlind: "'none', 'red-green' (green-weak, the most common: reds and greens look alike), 'red-weak' (reds also look dark or muddy), 'blue-yellow', or 'complete' (little or no colour)",
+  cvdStrength: "number 0.5-3: how strongly pictures are colour-corrected (1.5 default; raise it if they still can't see differences)",
   recolorText: "boolean: shift colours the user can't tell apart in text, buttons and borders (needs colorBlind red-green or blue-yellow)",
   recolorImages: "boolean: colour-correct pictures and charts (needs colorBlind red-green or blue-yellow)",
   colorCues: "boolean: add ✔ ✖ ▲ ▼ symbols wherever colour alone carries meaning"
@@ -141,7 +142,7 @@ Rules:
 - "message" is one or two short, friendly sentences in plain words telling the user what you changed. Do not mention setting names.
 - "Too bright", "hurts my eyes", "glare", "migraine" usually means theme "warm-dark", dimImages about 0.2, warmth about 0.4 and reduceMotion. "Can't see the text" means bigger text and stronger contrast.
 - Never make text smaller than 14px or remove contrast protection.
-- "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on.
+- "I can't tell red from green" means colorBlind "red-green" with recolorText, recolorImages and colorCues on. "Still can't see it" means raise cvdStrength by 0.5.
 - If the request is not about how the page looks or works for their eyes, or needs something ClearView cannot do, return {"changes": {} } and explain kindly in "message".`;
 
 async function aiRemodel({ request, page }) {

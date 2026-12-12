@@ -136,15 +136,24 @@
    * Greys and pale tints are left alone. Calling it twice changes nothing more.
    */
   function remapForCvd(c, type) {
-    if (!c || (type !== "red-green" && type !== "blue-yellow")) return c;
+    if (!c || !SIM[type]) return c;
     const hsl = toHsl(c);
-    if (hsl.s < 0.25 || hsl.l < 0.08 || hsl.l > 0.94) return c;
-    if (type === "red-green" && hsl.h >= 75 && hsl.h <= 170) {
-      return fromHsl({ h: 212, s: Math.max(hsl.s, 0.55), l: Math.min(hsl.l, 0.62) }, c.a);
+    // Pale tints count too: light green "success" vs light pink "error" boxes.
+    if (hsl.s < 0.18 || hsl.l < 0.08 || hsl.l > 0.97) return c;
+    const pale = hsl.l > 0.82;
+    if (type === "red-green" || type === "red-weak") {
+      if (hsl.h >= 75 && hsl.h <= 170) {
+        // Greens become blue.
+        return fromHsl({ h: 212, s: Math.max(hsl.s, pale ? 0.5 : 0.55), l: pale ? hsl.l : Math.min(hsl.l, 0.62) }, c.a);
+      }
+      if (type === "red-weak" && (hsl.h <= 20 || hsl.h >= 340) && !pale && hsl.s >= 0.35) {
+        // Reds look dark and muddy when red-weak: make them brighter and pinker.
+        return fromHsl({ h: 345, s: Math.max(hsl.s, 0.7), l: Math.max(hsl.l, 0.5) }, c.a);
+      }
     }
     if (type === "blue-yellow") {
-      if (hsl.h >= 40 && hsl.h <= 75) return fromHsl({ h: 14, s: Math.max(hsl.s, 0.6), l: Math.min(hsl.l, 0.55) }, c.a);
-      if (hsl.h >= 195 && hsl.h <= 260) return fromHsl({ h: hsl.h, s: hsl.s, l: Math.min(hsl.l, 0.35) }, c.a);
+      if (hsl.h >= 40 && hsl.h <= 75) return fromHsl({ h: 14, s: Math.max(hsl.s, 0.6), l: pale ? hsl.l : Math.min(hsl.l, 0.55) }, c.a);
+      if (hsl.h >= 195 && hsl.h <= 260 && !pale) return fromHsl({ h: hsl.h, s: hsl.s, l: Math.min(hsl.l, 0.35) }, c.a);
     }
     return c;
   }
@@ -160,20 +169,53 @@
   }
 
   /*
-   * SVG feColorMatrix values (Machado et al. 2009 simulation, severity 1.0;
-   * correction = daltonization: I + shift * (I - simulation)).
+   * Colour-vision model: Machado et al. 2009 simulation matrices (severity 1.0).
+   * They work on LINEAR light, so the SVG filters use linearRGB.
+   *   red-green = green-weak (deuteranopia, the most common)
+   *   red-weak  = protanopia
+   *   blue-yellow = tritanopia
    */
-  const CVD_MATRIX = {
-    simulate: {
-      "red-green": "0.3673 0.8606 -0.2280 0 0  0.2801 0.6725 0.0474 0 0  -0.0118 0.0429 0.9689 0 0  0 0 0 1 0",
-      "blue-yellow": "1.2555 -0.0767 -0.1788 0 0  -0.0784 0.9308 0.1476 0 0  0.0047 0.6914 0.3039 0 0  0 0 0 1 0",
-      complete: "0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"
-    },
-    correct: {
-      "red-green": "1 0 0 0 0  0.1628 0.7250 0.1122 0 0  0.4547 -0.6454 1.1907 0 0  0 0 0 1 0",
-      "blue-yellow": "0.7412 -0.4072 0.6660 0 0  0.0751 0.5852 0.3397 0 0  0 0 1 0 0  0 0 0 1 0"
-    }
+  const SIM = {
+    "red-green": [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+    "red-weak": [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    "blue-yellow": [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]]
   };
+  // Where the lost colour difference is moved to (daltonization).
+  const SHIFT_RG = [[0, 0, 0], [0.7, 1, 0], [0.7, 0, 1]];
+  const SHIFT_BY = [[1, 0, 0.7], [0, 1, 0.7], [0, 0, 0]];
+
+  function toFilter(m) {
+    return m.map((row) => row.map((v) => v.toFixed(4)).join(" ") + " 0 0").join("  ") + "  0 0 0 1 0";
+  }
+
+  /** Can this type be corrected by shifting colours? */
+  function isRecolorType(type) {
+    return Boolean(SIM[type]);
+  }
+
+  /** feColorMatrix values that show the page as this type sees it. */
+  function simulateMatrix(type) {
+    if (type === "complete") return toFilter([[0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722]]);
+    return SIM[type] ? toFilter(SIM[type]) : null;
+  }
+
+  /** feColorMatrix values that correct for this type. strength 1 = standard, up to 3 = strongest. */
+  function correctionMatrix(type, strength) {
+    const S = SIM[type];
+    if (!S) return null;
+    const k = Math.max(0.5, Math.min(3, Number(strength) || 1.5));
+    const shift = type === "blue-yellow" ? SHIFT_BY : SHIFT_RG;
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      out.push([]);
+      for (let j = 0; j < 3; j++) {
+        let v = i === j ? 1 : 0;
+        for (let n = 0; n < 3; n++) v += k * shift[i][n] * ((n === j ? 1 : 0) - S[n][j]);
+        out[i].push(v);
+      }
+    }
+    return toFilter(out);
+  }
 
   /** Takes blue light out (warm tint). amount 0-1. */
   function warmMatrix(amount) {
@@ -185,6 +227,6 @@
   CV.color = {
     warmMatrix,
     parse, luminance, contrast, over, mix, fixContrast, toCss, greyForContrast, toHsl, fromHsl,
-    remapForCvd, signalHue, CVD_MATRIX, BLACK, WHITE
+    remapForCvd, signalHue, isRecolorType, simulateMatrix, correctionMatrix, BLACK, WHITE
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

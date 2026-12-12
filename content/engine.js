@@ -191,10 +191,11 @@
     // Photos and image files: colour correction and/or dimming. Charts drawn
     // as SVG are recoloured like text instead, so they keep matching legends.
     const imgFilters = [];
-    if (p.recolorImages && C.CVD_MATRIX.correct[p.colorBlind]) imgFilters.push('url("#cv-correct")');
+    if (p.recolorImages && C.isRecolorType(p.colorBlind)) imgFilters.push('url("#cv-correct")');
     if (p.dimImages > 0) imgFilters.push(`brightness(${(1 - p.dimImages).toFixed(2)})`);
     if (imgFilters.length) {
-      out.push(`${B} :is(img, picture, video, canvas) { filter: ${imgFilters.join(" ")} !important; }`);
+      // Embedded frames too (maps, embedded charts and videos).
+      out.push(`${B} :is(img, picture, video, canvas, iframe, embed, object) { filter: ${imgFilters.join(" ")} !important; }`);
     }
 
 
@@ -437,11 +438,11 @@
     if (gen !== generation) return;
     const vh = window.innerHeight || 800;
     const bgCache = new Map();
-    bgRemap = p.recolorText && p.theme === "original" && C.CVD_MATRIX.correct[p.colorBlind] ? p.colorBlind : null;
+    bgRemap = p.recolorText && p.theme === "original" && C.isRecolorType(p.colorBlind) ? p.colorBlind : null;
     const writes = [];
 
     // Read everything first, then write, so our changes don't skew the reads.
-    const recolorAll = p.recolorText && p.theme === "original" && (p.colorBlind === "red-green" || p.colorBlind === "blue-yellow");
+    const recolorAll = p.recolorText && p.theme === "original" && C.isRecolorType(p.colorBlind);
     for (const el of els) {
       if (!el.isConnected) continue;
       if (el.namespaceURI === SVG_NS) {
@@ -501,7 +502,7 @@
         if (big || holdsText) w.bgText = true;
       }
 
-      const recolor = p.recolorText && p.theme === "original" && (p.colorBlind === "red-green" || p.colorBlind === "blue-yellow");
+      const recolor = recolorAll;
       const fixContrast = p.theme === "original" && p.contrastTarget;
       if ((text || form) && (recolor || fixContrast)) {
         let fg = C.parse(cs.color);
@@ -699,8 +700,8 @@
 
   /** Keeps the hidden <svg> with the colour filters up to date. */
   function updateFilters() {
-    const correct = profile && profile.recolorImages && C.CVD_MATRIX.correct[profile.colorBlind];
-    const simulate = simType && C.CVD_MATRIX.simulate[simType];
+    const correct = profile && profile.recolorImages && C.correctionMatrix(profile.colorBlind, profile.cvdStrength);
+    const simulate = simType && C.simulateMatrix(simType);
     const warm = profile && profile.warmth > 0 && C.warmMatrix(profile.warmth);
     // Whole-page filters (warm tint, colour-blind simulation) share one rule.
     const pageFilters = [warm && 'url("#cv-warm")', simulate && 'url("#cv-simulate")'].filter(Boolean);
@@ -726,7 +727,7 @@
     }
     const filter = (id, values) =>
       values
-        ? `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`
+        ? `<filter id="${id}" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`
         : "";
     filtersSvg.innerHTML = filter("cv-correct", correct) + filter("cv-simulate", simulate) + filter("cv-warm", warm);
     if (!filtersSvg.isConnected) document.documentElement.appendChild(filtersSvg);
@@ -734,7 +735,7 @@
 
   /** Shows the page the way a colour-blind person sees it (for demos and designers). */
   function setSimulation(type) {
-    simType = C.CVD_MATRIX.simulate[type] ? type : null;
+    simType = C.simulateMatrix(type) ? type : null;
     updateFilters();
   }
 

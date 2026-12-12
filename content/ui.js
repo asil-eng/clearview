@@ -97,6 +97,10 @@
     .cv.dark .alert.success { border-color: #9ccc65; }
     .cv.dark .alert.info { border-color: #f2bd6b; }
 
+    .boost-label { font-weight: 700; align-self: center; margin-right: auto; }
+    .cvd { border-top: 2px solid #ddd; border-bottom: 2px solid #ddd; padding: 4px 0; margin: 8px 0; }
+    .cv.dark .cvd { border-color: #3a352e; }
+
     .zoom-btn { position: fixed; z-index: 2147483645; min-width: 48px; min-height: 48px; padding: 6px 12px; border-radius: 10px;
       border: 3px solid #fff; background: #111; color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .zoom-btn[hidden] { display: none; }
@@ -169,6 +173,16 @@
     els.bigger = h("button", { class: "btn", type: "button", text: "A+ Bigger", onclick: () => CV.main.adjustFont(2) });
     els.site = h("button", { class: "btn", type: "button", "aria-pressed": "true", onclick: () => CV.main.toggleSite() });
     els.sim = h("button", { class: "btn", type: "button", onclick: cycleSimulation });
+    els.boostLabel = h("span", { class: "boost-label", "aria-live": "polite" });
+    els.cvdType = h("button", { class: "btn", type: "button", onclick: () => CV.main.toggleCvdType() });
+    els.cvdRow = h("div", { class: "cvd", hidden: true }, [
+      h("div", { class: "row" }, [
+        els.boostLabel,
+        h("button", { class: "btn icon", type: "button", text: "−", "aria-label": "Weaker colour correction", onclick: () => CV.main.adjustCvd(-0.25) }),
+        h("button", { class: "btn icon", type: "button", text: "+", "aria-label": "Stronger colour correction", onclick: () => CV.main.adjustCvd(0.25) })
+      ]),
+      h("div", { class: "row" }, [els.cvdType])
+    ]);
     updateSimLabel();
 
     // Where is it?
@@ -229,6 +243,7 @@
         h("div", { class: "row" }, [els.smaller, els.bigger]),
         h("div", { class: "row" }, [els.site]),
         h("div", { class: "row" }, [els.sim]),
+        els.cvdRow,
         h("h2", { text: "Where is it?" }),
         findForm,
         els.findMsg,
@@ -255,7 +270,8 @@
 
   const SIMS = [
     [null, "Off"],
-    ["red-green", "Red-green"],
+    ["red-green", "Green-weak"],
+    ["red-weak", "Red-weak"],
     ["blue-yellow", "Blue-yellow"],
     ["complete", "No colour"]
   ];
@@ -319,8 +335,13 @@
     else openPanel();
   }
 
-  function setState({ label, siteOn, host: siteHost, showLauncher, dark }) {
+  function setState({ label, siteOn, host: siteHost, showLauncher, dark, cvd }) {
     mount();
+    els.cvdRow.hidden = !cvd;
+    if (cvd) {
+      els.boostLabel.textContent = `🎨 Colour boost: ${Math.round(cvd.strength * 100)}%`;
+      els.cvdType.textContent = `Type: ${cvd.type === "red-weak" ? "Red-weak" : "Green-weak"} (tap to switch)`;
+    }
     root.querySelector(".cv").classList.toggle("dark", Boolean(dark));
     els.status.textContent = label ? `Your setup: ${label}` : "No setup chosen yet. Open the ClearView button in your toolbar to pick one.";
     els.site.textContent = `On this site (${siteHost}): ${siteOn ? "ON" : "OFF"}`;

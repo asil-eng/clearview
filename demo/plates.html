@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Colour plate test page (for ClearView)</title>
+  <!-- Ishihara-style dot plates drawn as ordinary images, the way online
+       colour-blindness tests show them. Generated here, not copied. -->
+  <style>
+    body { font: 16px/1.4 Arial, sans-serif; margin: 24px; color: #222; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-top: 16px; }
+    figure { margin: 0; text-align: center; }
+    img { width: 220px; height: 220px; }
+    figcaption { margin-top: 6px; color: #555; }
+    details { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Colour plate test</h1>
+  <p>Can you see a number in each circle? Try with ClearView off, then on. Use <b>Colour boost</b> in the ClearView panel to make the correction stronger.</p>
+  <div class="grid" id="grid"></div>
+  <script>
+    var PALETTES = {
+      control: { fig: ["#1f3a68", "#2a4a80", "#24406f"], bg: ["#e8d9b5", "#ddcca3", "#f0e4c4"] },
+      rg: { fig: ["#d0633a", "#e0703f", "#e8794e", "#f39a66"], bg: ["#6f8f3c", "#7c9a45", "#8fb55a", "#a0b860"] },
+      rg2: { fig: ["#c96a4a", "#d77a52", "#bf5f45", "#e08a60"], bg: ["#8a9a50", "#9aa85e", "#7d8f48", "#a8b26a"] },
+      by: { fig: ["#5b8fd6", "#6a9be0", "#4f82c8", "#7aa6e6"], bg: ["#57a58a", "#64b096", "#4b977d", "#72ba9f"] }
+    };
+    var PLATES = [["control", 12], ["rg", 74], ["rg", 6], ["rg2", 29], ["rg2", 45], ["rg", 57], ["by", 8], ["rg2", 3]];
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function plate(kind, number) {
+      var size = 360, c = document.createElement("canvas"); c.width = c.height = size;
+      var ctx = c.getContext("2d"), m = document.createElement("canvas"); m.width = m.height = size;
+      var mc = m.getContext("2d"); mc.textAlign = "center"; mc.textBaseline = "middle";
+      mc.font = "bold " + (String(number).length > 1 ? 200 : 240) + "px Arial"; mc.fillText(String(number), size / 2, size / 2 + 10);
+      var data = mc.getImageData(0, 0, size, size).data;
+      function inside(x, y) { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < size && y < size && data[(y * size + x) * 4 + 3] > 128; }
+      ctx.fillStyle = "#fbfaf6"; ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2 - 1, 0, 7); ctx.fill();
+      var placed = [], pal = PALETTES[kind];
+      for (var t = 0; t < 14000 && placed.length < 1400; t++) {
+        var r = 3 + Math.random() * 6.5, a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (size / 2 - 4 - r);
+        var x = size / 2 + Math.cos(a) * d, y = size / 2 + Math.sin(a) * d, ok = true;
+        for (var i = 0; i < placed.length && ok; i++) { var p = placed[i]; if ((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y) < (p[2] + r + 1.2) * (p[2] + r + 1.2)) ok = false; }
+        if (!ok) continue;
+        placed.push([x, y, r]);
+        var s = r * 0.6, f = inside(x, y) || inside(x + s, y) || inside(x - s, y) || inside(x, y + s) || inside(x, y - s);
+        ctx.fillStyle = pick(f ? pal.fig : pal.bg); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      }
+      return c.toDataURL("image/png");
+    }
+    var grid = document.getElementById("grid");
+    PLATES.forEach(function (p, i) {
+      var fig = document.createElement("figure");
+      fig.innerHTML = '<img alt="Colour plate ' + (i + 1) + '"><figcaption>Plate ' + (i + 1) +
+        '</figcaption><details><summary>Show answer</summary>' + p[1] + '</details>';
+      fig.querySelector("img").src = plate(p[0], p[1]);
+      grid.appendChild(fig);
+    });
+  </script>
+</body>
+</html>

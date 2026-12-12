@@ -73,13 +73,13 @@
       id: "colour-blind",
       name: "Colour Blind",
       emoji: "🎨",
-      who: "Red-green or blue-yellow colour blindness",
+      who: "Red-green (green-weak or red-weak) or blue-yellow colour blindness",
       built: true,
       defaultLevel: "red-green",
       levels: {
         "red-green": {
-          name: "Red-Green",
-          about: "The most common type. Greens turn blue so they stand apart from reds, pictures and charts are colour-corrected, and ✔ ✖ symbols are added where colour carries meaning.",
+          name: "Green-weak",
+          about: "Red-green colour blindness, the most common kind (not sure which you have? start here). Greens turn blue so they stand apart from reds, pictures are colour-corrected, and ✔ ✖ symbols are added where colour carries meaning. Use Colour boost in the panel to make the correction stronger.",
           settings: {
             fontSize: 0,
             readableFont: false,
@@ -89,6 +89,24 @@
             focusRing: true,
             colorCues: true,
             colorBlind: "red-green",
+            cvdStrength: 1.5,
+            recolorText: true,
+            recolorImages: true
+          }
+        },
+        "red-weak": {
+          name: "Red-weak",
+          about: "Red-green colour blindness where reds look dark or muddy. Reds are made brighter, greens turn blue, pictures are colour-corrected, and ✔ ✖ symbols are added.",
+          settings: {
+            fontSize: 0,
+            readableFont: false,
+            theme: "original",
+            contrastTarget: 4.5,
+            underlineLinks: true,
+            focusRing: true,
+            colorCues: true,
+            colorBlind: "red-weak",
+            cvdStrength: 1.5,
             recolorText: true,
             recolorImages: true
           }
