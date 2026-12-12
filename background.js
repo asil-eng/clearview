@@ -212,14 +212,27 @@ Colour rules:
 - Always make a real change for any request about looks. Never reply with no changes and no css unless the request is off-topic.
 
 Reply with JSON only:
-{"changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
-- "changes": only settings that should change ({} if none).
+{"mode": "adjust" or "new", "label": "...", "changes": {...}, "css": "...", "scope": "site" or "everywhere", "message": "...", "tip": "..."}
+- "mode": "new" when the user describes themselves, their eyes or a condition ("I am presbyopic", "I have glaucoma", "I'm 70 and small text is blurry", "I have cataracts"). Then ClearView throws away the current setup and uses ONLY your "changes" on a clean page, so include EVERY setting they need, chosen for THEIR condition, not copied from currentSettings. "adjust" for a tweak to what is on now ("bigger", "make it yellow", "hide ads").
+- "label": with mode "new", a short name for the setup, like "Presbyopia" or "Cataract". Otherwise "".
+- "changes": with mode "adjust", only settings that should change ({} if none); with mode "new", the complete setup.
 - "css": "" if not needed.
 - "scope": "everywhere" when the CSS is a general preference that makes sense on every site (e.g. "centre all text", "make links red", "hide images"); "site" when it targets this website's own parts (its ids/classes).
 - "message": one or two short, friendly sentences in plain words saying what you changed. Don't mention setting names or CSS.
 - "tip": only if the change may make reading harder for someone with low vision (centred or justified text, thin or decorative fonts, low contrast, tiny text, all caps, hiding labels): one short gentle sentence ending with "Say undo if it doesn't help." Otherwise "".
 
-Hints: "too bright", "glare", "migraine" -> theme "warm-dark", dimImages ~0.2, warmth ~0.4. "Bigger" text -> fontSize +4. "I can't tell red from green" -> colorBlind "red-green" with recolorText, recolorImages, colorCues. "Tunnel vision" -> maxLineWidth, focusColumn ~45, alertMode "outside-view". "Blind spot in the middle" -> fontSize 28+, lens, crosshair, speakAlerts.
+Condition guide (mode "new"; pick what fits, adjust to details they give):
+- Presbyopia / reading glasses / "small text is blurry" / older age: fontSize 22, lineHeight 1.5, readableFont, contrastTarget 4.5, bigTargets, enlargeImages, underlineLinks. Keep theme "original" or "light" (dim pages make it worse). No lens, no colour-blind settings.
+- Cataract / cloudy or hazy vision: fontSize 22, boldText, contrastTarget 7, theme "light", dimImages 0.15, warmth 0.2, readableFont, bigTargets, focusRing.
+- Glare / light sensitivity / migraine / photophobia: theme "warm-dark", dimImages 0.25, warmth 0.4, reduceMotion, hideClutter.
+- Glaucoma / tunnel vision: maxLineWidth, focusColumn 45, unpinSticky, bigCursor, offscreenAlerts, alertMode "outside-view", viewRadius 300.
+- Macular degeneration / blind spot in the middle: fontSize 28, theme "light", lens, crosshair, offscreenAlerts, alertMode "all", speakAlerts, focusColumn 40.
+- Diabetic retinopathy / patchy vision: fontSize 22, contrastTarget 7, readableFont, lens, offscreenAlerts, speakAlerts.
+- Colour blindness: colorBlind (type they say, else "red-green"), recolorText, recolorImages, colorCues.
+- Dyslexia: readableFont, lineHeight 1.8, letterSpacing 0.05, wordSpacing 0.15, maxLineWidth, theme "light".
+- Low vision (general): fontSize 24, lineHeight 1.5, readableFont, contrastTarget 7, underlineLinks, focusRing, bigTargets, enlargeImages, offscreenAlerts.
+Small tweaks: "bigger" text -> fontSize +4; "too bright" -> theme "warm-dark".
+In "message" for mode "new", say in plain words what you set up and why it helps their condition.
 If something truly can't be done in a browser page (for example changing what the website's server sends), say so kindly in "message".`;
 
 /* ---- Custom CSS from free mode: stored per site or everywhere, with undo ---- */
@@ -312,10 +325,22 @@ async function aiRemodel({ request, page }) {
   const entry = { request: String(request).slice(0, 200), at: Date.now() };
   if (Object.keys(changes).length) {
     // The user's choice wins; the ranges in sanitizeProfile only stop broken values.
-    const next = CV.applyChanges(profile, changes);
-    const base = profile.source === "none" ? "" : profile.label.replace(/ \+ your changes$| \(adjusted\)$/, "");
-    next.label = base ? `${base} + your changes` : "Your custom setup";
-    if (profile.source === "none") next.source = "custom";
+    let next;
+    if (out && out.mode === "new") {
+      // A fresh setup made for the condition they described: nothing kept from presets.
+      next = CV.applyChanges(
+        { ...CV.DEFAULT_PROFILE, enabled: true, showLauncher: profile.showLauncher, speechRate: profile.speechRate },
+        changes
+      );
+      next.source = "custom";
+      next.presets = [];
+      next.label = `Made for you: ${String((out && out.label) || "your needs").slice(0, 40)}`;
+    } else {
+      next = CV.applyChanges(profile, changes);
+      const base = profile.source === "none" ? "" : profile.label.replace(/ \+ your changes$| \(adjusted\)$/, "");
+      next.label = base ? `${base} + your changes` : "Your custom setup";
+      if (profile.source === "none") next.source = "custom";
+    }
     entry.profileBefore = profile;
     await chrome.storage.sync.set({ profile: next });
   }
